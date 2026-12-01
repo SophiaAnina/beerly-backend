@@ -2,7 +2,7 @@ import { Column, Entity, PrimaryGeneratedColumn, CreateDateColumn } from 'typeor
 @Entity()
 export class User {
     @PrimaryGeneratedColumn('uuid')
-    id: string;
+    user_id: string;
 
     @Column({ type: 'varchar', length: 100 })
     name: string;
