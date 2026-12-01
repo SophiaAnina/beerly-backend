@@ -78,6 +78,7 @@ export class UsersService {
         name: true,
         last_name: true,
         email: true,
+        date_of_birth: true,
         created_at: true,
       },
     });
