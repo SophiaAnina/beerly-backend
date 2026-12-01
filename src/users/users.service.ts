@@ -9,12 +9,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
+import { JwtService } from '@nestjs/jwt';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
+    private readonly jwtService: JwtService,
   ) { }
 
   async create(createUserDto: CreateUserDto) {
@@ -95,8 +97,38 @@ export class UsersService {
     return user;
   }
 
+  
+  async logIn(email: string, password: string) {
+    const user = await this.usersRepository.findOne({
+      where: { email: email.trim().toLowerCase() },
+      select: {
+        id: true,
+        name: true,
+        last_name: true,
+        email: true,
+        hashed_password: true,
+      },
+    });
 
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
 
+    const isPasswordValid = await bcrypt.compare(password, user.hashed_password);
+    if (!isPasswordValid) {
+      throw new ConflictException('Invalid password');
+    }
+
+    return {
+      access_token: await this.jwtService.signAsync({ sub: user.id }),
+      user: {
+        id: user.id,
+        name: user.name,
+        last_name: user.last_name,
+        email: user.email,
+      },
+    };
+  }
 
   update(id: number, updateUserDto: UpdateUserDto) {
     return `This action updates a #${id} user`;
