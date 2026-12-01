@@ -5,7 +5,11 @@ import { AppService } from './app.service';
 import { UsersModule } from './users/users.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './users/entities/user.entity';
-
+import { BarsModule } from './bars/bars.module';
+import { AtmospheresModule } from './atmospheres/atmospheres.module';
+import { CharacteristicsModule } from './characteristics/characteristics.module';
+import { BarReviewsModule } from './bar-reviews/bar-reviews.module';
+import { BarBeersModule } from './bar-beers/bar-beers.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -24,8 +28,13 @@ import { User } from './users/entities/user.entity';
         autoLoadEntities: true,
       }),
     }),
+    BarsModule,
+    AtmospheresModule,
+    CharacteristicsModule,
+    BarBeersModule,
+    BarReviewsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule { }
