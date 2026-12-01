@@ -56,7 +56,7 @@ export class UsersService {
 
     // Returns only safe user information
     return {
-      id: savedUser.id,
+      id: savedUser.user_id,
       name: savedUser.name,
       last_name: savedUser.last_name,
       email: savedUser.email,
@@ -64,15 +64,23 @@ export class UsersService {
   }
 
   findAll() {
-    return 'This action returns all users';
+    return this.usersRepository.find({
+      select: {
+        user_id: true,
+        name: true,
+        last_name: true,
+        email: true,
+        created_at: true,
+      },
+    });
   }
 
 
-  async findOne(id: string) {
+  async findOne(user_id: string) {
     const user = await this.usersRepository.findOne({
-      where: { id },
+      where: { user_id },
       select: {
-        id: true,
+        user_id: true,
         name: true,
         last_name: true,
         email: true,

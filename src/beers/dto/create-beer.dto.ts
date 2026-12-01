@@ -2,7 +2,7 @@ import {
     IsString,
     IsNotEmpty,
     IsNumber,
-    IsOptional,
+
     IsBoolean,
     IsUUID,
     MaxLength,
@@ -16,11 +16,15 @@ export class CreateBeerDto {
     @MaxLength(100)
     beer_name: string;
 
-    @IsOptional()
+
     @IsNumber({ maxDecimalPlaces: 2 })
     @Min(0)
     @Max(99.99)
     beer_abv: number;
+
+    @IsUUID()
+    beer_flavor_id: string;
+
 
     @IsUUID()
     beer_type_id: string;
