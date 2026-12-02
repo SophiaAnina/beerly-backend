@@ -97,12 +97,12 @@ export class UsersService {
     return user;
   }
 
-  
+
   async logIn(email: string, password: string) {
     const user = await this.usersRepository.findOne({
       where: { email: email.trim().toLowerCase() },
       select: {
-        id: true,
+        user_id: true,
         name: true,
         last_name: true,
         email: true,
@@ -120,9 +120,9 @@ export class UsersService {
     }
 
     return {
-      access_token: await this.jwtService.signAsync({ sub: user.id }),
+      access_token: await this.jwtService.signAsync({ sub: user.user_id }),
       user: {
-        id: user.id,
+        id: user.user_id,
         name: user.name,
         last_name: user.last_name,
         email: user.email,
