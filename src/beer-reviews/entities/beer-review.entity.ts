@@ -7,7 +7,7 @@ import { BarBeer } from '../../bar-beers/entities/bar-beer.entity';
 import { BeerFlavor } from '../../beer-flavors/entities/beer-flavor.entity';
 
 @Entity('beer_reviews')
-@Check('"rating" BETWEEN 1 AND 5')
+@Check('"beer_rating" BETWEEN 1 AND 5')
 export class BeerReview {
     @PrimaryGeneratedColumn('uuid')
     beer_review_id: string;

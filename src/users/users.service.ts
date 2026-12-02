@@ -126,6 +126,7 @@ export class UsersService {
         name: user.name,
         last_name: user.last_name,
         email: user.email,
+        date_of_birth: user.date_of_birth,
       },
     };
   }
