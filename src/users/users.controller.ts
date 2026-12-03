@@ -4,6 +4,7 @@ import type { AuthenticatedRequest } from '../auth/auth.guard';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UpdatePasswordDto } from './dto/update-password.dto';
 import { LoginUserDto } from './dto/login-user.dto';
 
 @Controller('users')
@@ -39,9 +40,16 @@ export class UsersController {
   }
 
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.usersService.update(id, updateUserDto);
+  @UseGuards(AuthGuard)
+  @Patch('me')
+  update(@Req() req: AuthenticatedRequest, @Body() updateUserDto: UpdateUserDto) {
+    return this.usersService.update(req.user.id, updateUserDto);
+  }
+
+  @UseGuards(AuthGuard)
+  @Patch('me/password')
+  updatePassword(@Req() req: AuthenticatedRequest, @Body() updatePasswordDto: UpdatePasswordDto) {
+    return this.usersService.updatePassword(req.user.id, updatePasswordDto);
   }
 
   @Delete(':id')
