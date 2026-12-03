@@ -4,8 +4,8 @@ import {
   BadRequestException, ConflictException, NotFoundException,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
 import { Repository } from 'typeorm';
@@ -147,6 +147,10 @@ export class UsersService {
       }
     }
 
+    if (updateUserDto.password) {
+      changes.hashed_password = await bcrypt.hash(updateUserDto.password, 12);
+    }
+
     if (Object.keys(changes).length > 0) {
       await this.usersRepository.update(id, changes);
     }
@@ -172,6 +176,7 @@ export class UsersService {
 
     const hashedPassword = await bcrypt.hash(updatePasswordDto.new_password, 12);
     await this.usersRepository.update(id, { hashed_password: hashedPassword });
+
     return { message: 'Password updated' };
   }
 
