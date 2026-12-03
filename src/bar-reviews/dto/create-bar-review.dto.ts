@@ -1,12 +1,18 @@
 
-import { IsString, IsUUID, IsArray, Min, Max, MaxLength, IsInt, IsOptional } from "class-validator";
+import { IsString, IsNotEmpty, IsUUID, IsArray, Min, Max, MaxLength, IsDate, IsInt, IsOptional } from "class-validator";
 
 export class CreateBarReviewDto {
+
+    // TODO : Once auth is in, remove user_id from the DTO and use req.user instead.
+
+    @IsUUID()
+    user_id: string;
 
     @IsUUID()
     bar_id: string;
 
     @IsInt()
+    @IsNotEmpty()
     @Min(1)
     @Max(5)
     bar_rating: number;
@@ -17,14 +23,15 @@ export class CreateBarReviewDto {
     bar_comment?: string;
 
     @IsArray()
-    @IsUUID('4', { each: true })
+    @IsUUID()
     atmosphere_ids: string[];
 
     @IsArray()
-    @IsUUID('4', { each: true })
+    @IsUUID()
     characteristic_ids: string[];
 
-
+    @IsDate()
+    bar_review_created: Date;
 
 
 

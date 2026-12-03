@@ -1,7 +1,7 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, JoinTable, ManyToMany, DeleteDateColumn, OneToMany } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, JoinTable, ManyToMany, OneToMany } from 'typeorm';
+import { BarBeer } from '../../bar-beers/entities/bar-beer.entity';
 import { Atmosphere } from '../../atmospheres/entities/atmosphere.entity';
 import { Characteristic } from '../../characteristics/entities/characteristic.entity';
-import { BarBeer } from '../../bar-beers/entities/bar-beer.entity';
 
 @Entity()
 export class Bar {
@@ -28,7 +28,7 @@ export class Bar {
     @CreateDateColumn()
     created_at: Date;
 
-    @DeleteDateColumn({ type: 'timestamp', nullable: true })
+    @Column({ type: 'timestamp', nullable: true })
     deleted_at: Date | null;
 
     @Column({ type: 'boolean', default: false })

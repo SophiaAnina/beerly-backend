@@ -55,14 +55,6 @@ export class BarReviewsService {
 
   }
 
-  findByUser(userId: string) {
-    return this.reviewRepo.find({
-      where: { user: { user_id: userId } },
-      relations: { atmospheres: true, characteristics: true, bar: true },
-      order: { bar_review_created: 'DESC' },
-    });
-  }
-
   findByBar(barId: string) {
     return this.reviewRepo.find({
       where: { bar: { bar_id: barId } },
@@ -87,34 +79,11 @@ export class BarReviewsService {
     });
   }
 
-  async update(id: string, updateBarReviewDto: UpdateBarReviewDto) {
-    const review = await this.reviewRepo.findOneBy({ bar_review_id: id });
-    if (!review) throw new NotFoundException(`BarReview ${id} not found`);
-
-    if (updateBarReviewDto.bar_rating !== undefined) review.bar_rating = updateBarReviewDto.bar_rating;
-    if (updateBarReviewDto.bar_comment !== undefined) review.bar_comment = updateBarReviewDto.bar_comment;
-
-
-    if (updateBarReviewDto.atmosphere_ids) {
-      const found = await this.atmosphereRepo.findBy({ atmosphere_id: In(updateBarReviewDto.atmosphere_ids) });
-      if (found.length !== new Set(updateBarReviewDto.atmosphere_ids).size)
-        throw new NotFoundException('One or more atmosphere_ids do not exist');
-      review.atmospheres = found;
-    }
-    if (updateBarReviewDto.characteristic_ids) {
-      const found = await this.characteristicRepo.findBy({ characteristic_id: In(updateBarReviewDto.characteristic_ids) });
-      if (found.length !== new Set(updateBarReviewDto.characteristic_ids).size)
-        throw new NotFoundException('One or more characteristic_ids do not exist');
-      review.characteristics = found;
-    }
-
-    await this.reviewRepo.save(review);
-    return this.findOne(id);
+  update(id: string, updateBarReviewDto: UpdateBarReviewDto) {
+    return `This action updates a #${id} barReview`;
   }
 
-  async remove(id: string) {
-    const review = await this.reviewRepo.delete(id);
-    if (!review) throw new NotFoundException(`BarReview with ID ${id} not found`);
-    return { deleted: true, bar_review_id: id };
+  remove(id: string) {
+    return `This action removes a #${id} barReview`;
   }
 }

@@ -43,14 +43,6 @@ export class BeerReviewsService {
   }
 
 
-  findByUser(userId: string) {
-    return this.reviewRepo.find({
-      where: { user: { user_id: userId } },
-      relations: { bar_beer: { bar: true, beer: true }, beer_flavors: true },
-      order: { beer_review_created: 'DESC' },
-    });
-  }
-
   findByBeerFlavor(beerFlavorId: string) {
     return this.reviewRepo.find({
       where: { beer_flavors: { beer_flavor_id: beerFlavorId } },
@@ -67,26 +59,11 @@ export class BeerReviewsService {
     });
   }
 
-  async update(id: string, updateBeerReviewDto: UpdateBeerReviewDto) {
-    const review = await this.reviewRepo.findOneBy({ beer_review_id: id });
-    if (!review) throw new NotFoundException(`BeerReview with ID ${id} not found`);
-
-    if (updateBeerReviewDto.beer_rating !== undefined) review.beer_rating = updateBeerReviewDto.beer_rating;
-    if (updateBeerReviewDto.beer_comment !== undefined) review.beer_comment = updateBeerReviewDto.beer_comment;
-
-    if (updateBeerReviewDto.beer_flavor_ids) {
-      const found = await this.beerFlavorRepo.findBy({ beer_flavor_id: In(updateBeerReviewDto.beer_flavor_ids) });
-      if (found.length !== new Set(updateBeerReviewDto.beer_flavor_ids).size)
-        throw new NotFoundException('One or more beer_flavor ids not found');
-      review.beer_flavors = found;
-    }
-    await this.reviewRepo.save(review);
-    return this.findOne(id);
+  update(id: string, updateBeerReviewDto: UpdateBeerReviewDto) {
+    return `This action updates a #${id} beerReview`;
   }
-  async remove(id: string) {
-    const review = await this.reviewRepo.delete(id);
-    if (!review) throw new NotFoundException(`BeerReview with ID ${id} not found`);
-    return { deleted: true, beer_review_id: id };
 
+  remove(id: string) {
+    return `This action removes a #${id} beerReview`;
   }
 }
