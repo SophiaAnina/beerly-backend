@@ -59,7 +59,7 @@ export class UsersService {
 
     // Returns only safe user information
     return {
-      id: savedUser.id,
+      id: savedUser.user_id,
       name: savedUser.name,
       last_name: savedUser.last_name,
       email: savedUser.email,
@@ -67,15 +67,23 @@ export class UsersService {
   }
 
   findAll() {
-    return 'This action returns all users';
+    return this.usersRepository.find({
+      select: {
+        user_id: true,
+        name: true,
+        last_name: true,
+        email: true,
+        created_at: true,
+      },
+    });
   }
 
 
-  async findOne(id: string) {
+  async findOne(user_id: string) {
     const user = await this.usersRepository.findOne({
-      where: { id },
+      where: { user_id },
       select: {
-        id: true,
+        user_id: true,
         name: true,
         last_name: true,
         email: true,
@@ -91,15 +99,16 @@ export class UsersService {
     return user;
   }
 
-  
+
   async logIn(email: string, password: string) {
     const user = await this.usersRepository.findOne({
       where: { email: email.trim().toLowerCase() },
       select: {
-        id: true,
+        user_id: true,
         name: true,
         last_name: true,
         email: true,
+        date_of_birth: true,
         hashed_password: true,
       },
     });
@@ -114,12 +123,13 @@ export class UsersService {
     }
 
     return {
-      access_token: await this.jwtService.signAsync({ sub: user.id }),
+      access_token: await this.jwtService.signAsync({ sub: user.user_id }),
       user: {
-        id: user.id,
+        id: user.user_id,
         name: user.name,
         last_name: user.last_name,
         email: user.email,
+        date_of_birth: user.date_of_birth,
       },
     };
   }
