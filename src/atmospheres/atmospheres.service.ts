@@ -52,11 +52,11 @@ export class AtmospheresService {
 
 
 
-  update(id: number, updateAtmosphereDto: UpdateAtmosphereDto) {
+  update(id: string, updateAtmosphereDto: UpdateAtmosphereDto) {
     return `This action updates a #${id} atmosphere`;
   }
 
-  remove(id: number) {
+  remove(id: string) {
     return `This action returns a #${id} atmosphere`;
   }
 

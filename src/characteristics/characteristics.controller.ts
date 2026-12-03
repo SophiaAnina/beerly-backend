@@ -23,12 +23,12 @@ export class CharacteristicsController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateCharacteristicDto: UpdateCharacteristicDto) {
-    return this.characteristicsService.update(+id, updateCharacteristicDto);
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() updateCharacteristicDto: UpdateCharacteristicDto) {
+    return this.characteristicsService.update(id, updateCharacteristicDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.characteristicsService.remove(+id);
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.characteristicsService.remove(id);
   }
 }

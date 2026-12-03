@@ -18,18 +18,26 @@ export class BeerReviewsController {
     return this.beerReviewsService.findAll();
   }
 
+  // this should be under bar-beers or beers probably?
+  @Get('beerFlavor/:beerFlavorId')
+  findByBeerFlavor(@Param('beerFlavorId', ParseUUIDPipe) beerFlavorId: string) {
+    return this.beerReviewsService.findByBeerFlavor(beerFlavorId);
+  }
+
+
+
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.beerReviewsService.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateBeerReviewDto: UpdateBeerReviewDto) {
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() updateBeerReviewDto: UpdateBeerReviewDto) {
     return this.beerReviewsService.update(id, updateBeerReviewDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
+  remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.beerReviewsService.remove(id);
   }
 }

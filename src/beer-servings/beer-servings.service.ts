@@ -32,11 +32,11 @@ export class BeerServingsService {
 
 
 
-  update(id: number, updateBeerServingDto: UpdateBeerServingDto) {
+  update(id: string, updateBeerServingDto: UpdateBeerServingDto) {
     return `This action updates a #${id} beerServing`;
   }
 
-  remove(id: number) {
+  remove(id: string) {
     return `This action removes a #${id} beerServing`;
   }
 }

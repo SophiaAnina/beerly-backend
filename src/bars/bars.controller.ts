@@ -24,12 +24,12 @@ export class BarsController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateBarDto: UpdateBarDto) {
-    return this.barsService.update(+id, updateBarDto);
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() updateBarDto: UpdateBarDto) {
+    return this.barsService.update(id, updateBarDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.barsService.remove(+id);
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.barsService.remove(id);
   }
 }

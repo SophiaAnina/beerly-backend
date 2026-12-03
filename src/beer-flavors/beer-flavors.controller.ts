@@ -23,12 +23,12 @@ export class BeerFlavorsController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateBeerFlavorDto: UpdateBeerFlavorDto) {
-    return this.beerFlavorsService.update(+id, updateBeerFlavorDto);
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() updateBeerFlavorDto: UpdateBeerFlavorDto) {
+    return this.beerFlavorsService.update(id, updateBeerFlavorDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.beerFlavorsService.remove(+id);
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.beerFlavorsService.remove(id);
   }
 }

@@ -77,12 +77,12 @@ export class BarsService {
     return bar;
   }
 
-  update(id: number, updateBarDto: UpdateBarDto) {
+  update(id: string, updateBarDto: UpdateBarDto) {
 
 
   }
 
-  remove(id: number) {
+  remove(id: string) {
     return `This action removes a #${id} bar`;
   }
 }
