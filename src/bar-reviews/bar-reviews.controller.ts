@@ -1,19 +1,21 @@
 import {
-  Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe,
+  Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe, UseGuards, Req,
 } from '@nestjs/common';
 import { BarReviewsService } from './bar-reviews.service';
 import { CreateBarReviewDto } from './dto/create-bar-review.dto';
 import { UpdateBarReviewDto } from './dto/update-bar-review.dto';
+import { AuthGuard } from '../auth/auth.guard';
+import type { AuthenticatedRequest } from '../auth/auth.guard';
 
 
 @Controller('bar-reviews')
 export class BarReviewsController {
   constructor(private readonly barReviewsService: BarReviewsService) { }
 
+  @UseGuards(AuthGuard)
   @Post()
-  create(@Body() createBarReviewDto: CreateBarReviewDto) {
-    // TODO: replace dto.user_id with req.user.user_id once auth is in
-    return this.barReviewsService.create(createBarReviewDto, createBarReviewDto.user_id);
+  create(@Body() createBarReviewDto: CreateBarReviewDto, @Req() req: AuthenticatedRequest) {
+    return this.barReviewsService.create(createBarReviewDto, req.user.id);
   }
 
   @Get()
@@ -22,6 +24,13 @@ export class BarReviewsController {
   }
 
 
+
+  // Declared before ':id' routes so "mine" is not parsed as an id
+  @UseGuards(AuthGuard)
+  @Get('mine')
+  findMine(@Req() req: AuthenticatedRequest) {
+    return this.barReviewsService.findByUser(req.user.id);
+  }
 
   @Get('bar/:barId')
   findByBar(@Param('barId', ParseUUIDPipe) barId: string) {

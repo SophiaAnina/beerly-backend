@@ -43,6 +43,14 @@ export class BeerReviewsService {
   }
 
 
+  findByUser(userId: string) {
+    return this.reviewRepo.find({
+      where: { user: { user_id: userId } },
+      relations: { bar_beer: { bar: true, beer: true }, beer_flavors: true },
+      order: { beer_review_created: 'DESC' },
+    });
+  }
+
   findByBeerFlavor(beerFlavorId: string) {
     return this.reviewRepo.find({
       where: { beer_flavors: { beer_flavor_id: beerFlavorId } },

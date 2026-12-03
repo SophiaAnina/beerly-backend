@@ -107,6 +107,7 @@ export class UsersService {
         name: true,
         last_name: true,
         email: true,
+        date_of_birth: true,
         hashed_password: true,
       },
     });
@@ -127,6 +128,7 @@ export class UsersService {
         name: user.name,
         last_name: user.last_name,
         email: user.email,
+        date_of_birth: user.date_of_birth,
       },
     };
   }

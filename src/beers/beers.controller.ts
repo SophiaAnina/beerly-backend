@@ -18,17 +18,17 @@ export class BeersController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.beersService.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateBeerDto: UpdateBeerDto) {
-    return this.beersService.update(+id, updateBeerDto);
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() updateBeerDto: UpdateBeerDto) {
+    return this.beersService.update(id, updateBeerDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.beersService.remove(+id);
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.beersService.remove(id);
   }
 }

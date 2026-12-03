@@ -49,13 +49,21 @@ export class BarBeersService {
       bar_beer_price: createBarBeerDto.bar_beer_price,
 
 
-      bar_beer_is_active: createBarBeerDto.bar_beer_is_active
+      bar_beer_is_active: createBarBeerDto.bar_beer_is_active ?? true,
     });
     const savedBarBeer = await this.barBeersRepository.save(bar_beer);
     return savedBarBeer;
 
 
 
+  }
+
+  findByBar(barId: string) {
+    return this.barBeersRepository.find({
+      where: { bar: { bar_id: barId }, bar_beer_is_active: true },
+      relations: { beer: true, beer_serving: true },
+      order: { bar_beer_price: 'ASC' },
+    });
   }
 
   async findAll(): Promise<BarBeer[]> {
@@ -97,11 +105,11 @@ export class BarBeersService {
 
   }
 
-  update(id: number, updateBarBeerDto: UpdateBarBeerDto) {
+  update(id: string, updateBarBeerDto: UpdateBarBeerDto) {
     return `This action updates a #${id} barBeer`;
   }
 
-  remove(id: number) {
+  remove(id: string) {
     return `This action removes a #${id} barBeer`;
   }
 }

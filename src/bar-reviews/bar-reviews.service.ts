@@ -55,6 +55,14 @@ export class BarReviewsService {
 
   }
 
+  findByUser(userId: string) {
+    return this.reviewRepo.find({
+      where: { user: { user_id: userId } },
+      relations: { atmospheres: true, characteristics: true, bar: true },
+      order: { bar_review_created: 'DESC' },
+    });
+  }
+
   findByBar(barId: string) {
     return this.reviewRepo.find({
       where: { bar: { bar_id: barId } },

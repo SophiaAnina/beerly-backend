@@ -22,13 +22,13 @@ export class AtmospheresController {
     return this.atmospheresService.findOne(id);
   }
 
-  // @Patch(':id')
-  // update(@Param('id', ParseUUIDPipe) id: string, @Body() updateAtmosphereDto: UpdateAtmosphereDto) {
-  //   return this.atmospheresService.update(+id, updateAtmosphereDto);
-  // }
+  @Patch(':id')
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() updateAtmosphereDto: UpdateAtmosphereDto) {
+    return this.atmospheresService.update(id, updateAtmosphereDto);
+  }
 
-  // @Delete(':id')
-  // remove(@Param('id', ParseUUIDPipe) id: string) {
-  //   return this.atmospheresService.remove(+id);
-  // }
+  @Delete(':id')
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.atmospheresService.remove(id);
+  }
 }
