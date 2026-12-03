@@ -19,6 +19,8 @@ export class CreateBeerReviewDto {
     @IsArray()
     @IsUUID('all', { each: true })
     beer_flavor_ids: string[];
+
+
 }
 
 

@@ -17,10 +17,23 @@ export class CreateBarReviewDto {
     bar_comment?: string;
 
     @IsArray()
-    @IsUUID('all', { each: true })
+    @IsUUID('4', { each: true })
     atmosphere_ids: string[];
 
     @IsArray()
-    @IsUUID('all', { each: true })
+    @IsUUID('4', { each: true })
     characteristic_ids: string[];
+
+
+
+
+
+
+
+
+
+
+
+
+
 }

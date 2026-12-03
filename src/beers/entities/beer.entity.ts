@@ -1,7 +1,8 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { Brewery } from '../../breweries/entities/brewery.entity';
 import { BeerFlavor } from '../../beer-flavors/entities/beer-flavor.entity';
 import { BeerType } from '../../beer-types/entities/beer-type.entity';
+import { BarBeer } from '../../bar-beers/entities/bar-beer.entity';
 
 @Entity()
 export class Beer {
@@ -28,4 +29,7 @@ export class Beer {
 
     @Column()
     beer_is_active: boolean;
+
+    @OneToMany(() => BarBeer, (barBeer) => barBeer.beer)
+    bar_beer: BarBeer[];
 }
