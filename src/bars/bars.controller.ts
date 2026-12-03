@@ -1,21 +1,29 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe, UseGuards, Req, Query } from '@nestjs/common';
 import { BarsService } from './bars.service';
 import { CreateBarDto } from './dto/create-bar.dto';
+import { SearchBarsDto } from './dto/search-bars.dto';
 import { UpdateBarDto } from './dto/update-bar.dto';
-import { Bar } from './entities/bar.entity';
+import { AuthGuard } from '../auth/auth.guard';
+import type { AuthenticatedRequest } from '../auth/auth.guard';
 
 @Controller('bars')
 export class BarsController {
   constructor(private readonly barsService: BarsService) { }
 
+  @UseGuards(AuthGuard)
   @Post()
-  create(@Body() createBarDto: CreateBarDto) {
-    return this.barsService.create(createBarDto);
+  create(@Body() createBarDto: CreateBarDto, @Req() req: AuthenticatedRequest) {
+    return this.barsService.create(createBarDto, req.user.id);
   }
 
   @Get()
   findAll() {
     return this.barsService.findAll();
+  }
+
+  @Get('search')
+  search(@Query() searchBarsDto: SearchBarsDto) {
+    return this.barsService.search(searchBarsDto);
   }
 
   @Get(':id')

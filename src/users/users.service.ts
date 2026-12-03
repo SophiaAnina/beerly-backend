@@ -1,9 +1,10 @@
 
 import {
   Injectable,
-  ConflictException, NotFoundException,
+  BadRequestException, ConflictException, NotFoundException,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
+import { UpdatePasswordDto } from './dto/update-password.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
@@ -86,6 +87,7 @@ export class UsersService {
         name: true,
         last_name: true,
         email: true,
+        date_of_birth: true,
         created_at: true,
       },
     });
@@ -106,6 +108,7 @@ export class UsersService {
         name: true,
         last_name: true,
         email: true,
+        date_of_birth: true,
         hashed_password: true,
       },
     });
@@ -131,8 +134,60 @@ export class UsersService {
     };
   }
 
-  update(id: number, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`;
+  async update(user_id: string, updateUserDto: UpdateUserDto) {
+    const user = await this.usersRepository.findOneBy({ user_id });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const changes: Partial<User> = {};
+
+    if (updateUserDto.name !== undefined) changes.name = updateUserDto.name;
+    if (updateUserDto.last_name !== undefined) changes.last_name = updateUserDto.last_name;
+    if (updateUserDto.date_of_birth !== undefined) changes.date_of_birth = updateUserDto.date_of_birth;
+
+    if (updateUserDto.email !== undefined) {
+      const email = updateUserDto.email.trim().toLowerCase();
+      if (email !== user.email) {
+        const existingUser = await this.usersRepository.findOneBy({ email });
+        if (existingUser) {
+          throw new ConflictException('Email already exists');
+        }
+        changes.email = email;
+      }
+    }
+
+    if (updateUserDto.password) {
+      changes.hashed_password = await bcrypt.hash(updateUserDto.password, 12);
+    }
+
+    if (Object.keys(changes).length > 0) {
+      await this.usersRepository.update(user_id, changes);
+    }
+    return this.findOne(user_id);
+  }
+
+  async updatePassword(user_id: string, updatePasswordDto: UpdatePasswordDto) {
+    const user = await this.usersRepository.findOne({
+      where: { user_id },
+      select: { user_id: true, hashed_password: true },
+    });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const isCurrentValid = await bcrypt.compare(
+      updatePasswordDto.current_password,
+      user.hashed_password,
+    );
+    if (!isCurrentValid) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+
+    const hashedPassword = await bcrypt.hash(updatePasswordDto.new_password, 12);
+    await this.usersRepository.update(user_id, { hashed_password: hashedPassword });
+
+    return { message: 'Password updated' };
   }
 
   remove(id: number) {
