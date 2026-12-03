@@ -1,9 +1,10 @@
 
 import {
   Injectable,
-  ConflictException, NotFoundException,
+  BadRequestException, ConflictException, NotFoundException,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
+import { UpdatePasswordDto } from './dto/update-password.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
@@ -139,12 +140,54 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
-    if (updateUserDto.password) {
-      updateUserDto.password = await bcrypt.hash(updateUserDto.password, 12);
+    const changes: Partial<User> = {};
+
+    if (updateUserDto.name !== undefined) changes.name = updateUserDto.name;
+    if (updateUserDto.last_name !== undefined) changes.last_name = updateUserDto.last_name;
+    if (updateUserDto.date_of_birth !== undefined) changes.date_of_birth = updateUserDto.date_of_birth;
+
+    if (updateUserDto.email !== undefined) {
+      const email = updateUserDto.email.trim().toLowerCase();
+      if (email !== user.email) {
+        const existingUser = await this.usersRepository.findOneBy({ email });
+        if (existingUser) {
+          throw new ConflictException('Email already exists');
+        }
+        changes.email = email;
+      }
     }
 
-    await this.usersRepository.update(id, updateUserDto);
-    return this.findOne(id.toString());
+    if (updateUserDto.password) {
+      changes.hashed_password = await bcrypt.hash(updateUserDto.password, 12);
+    }
+
+    if (Object.keys(changes).length > 0) {
+      await this.usersRepository.update(id, changes);
+    }
+    return this.findOne(id);
+  }
+
+  async updatePassword(id: string, updatePasswordDto: UpdatePasswordDto) {
+    const user = await this.usersRepository.findOne({
+      where: { id },
+      select: { id: true, hashed_password: true },
+    });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const isCurrentValid = await bcrypt.compare(
+      updatePasswordDto.current_password,
+      user.hashed_password,
+    );
+    if (!isCurrentValid) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+
+    const hashedPassword = await bcrypt.hash(updatePasswordDto.new_password, 12);
+    await this.usersRepository.update(id, { hashed_password: hashedPassword });
+
+    return { message: 'Password updated' };
   }
 
   remove(id: number) {
