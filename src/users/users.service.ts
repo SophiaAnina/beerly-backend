@@ -134,8 +134,8 @@ export class UsersService {
     };
   }
 
-  async update(id: string, updateUserDto: UpdateUserDto) {
-    const user = await this.usersRepository.findOneBy({ id });
+  async update(user_id: string, updateUserDto: UpdateUserDto) {
+    const user = await this.usersRepository.findOneBy({ user_id });
     if (!user) {
       throw new NotFoundException('User not found');
     }
@@ -162,15 +162,15 @@ export class UsersService {
     }
 
     if (Object.keys(changes).length > 0) {
-      await this.usersRepository.update(id, changes);
+      await this.usersRepository.update(user_id, changes);
     }
-    return this.findOne(id);
+    return this.findOne(user_id);
   }
 
-  async updatePassword(id: string, updatePasswordDto: UpdatePasswordDto) {
+  async updatePassword(user_id: string, updatePasswordDto: UpdatePasswordDto) {
     const user = await this.usersRepository.findOne({
-      where: { id },
-      select: { id: true, hashed_password: true },
+      where: { user_id },
+      select: { user_id: true, hashed_password: true },
     });
     if (!user) {
       throw new NotFoundException('User not found');
@@ -185,7 +185,7 @@ export class UsersService {
     }
 
     const hashedPassword = await bcrypt.hash(updatePasswordDto.new_password, 12);
-    await this.usersRepository.update(id, { hashed_password: hashedPassword });
+    await this.usersRepository.update(user_id, { hashed_password: hashedPassword });
 
     return { message: 'Password updated' };
   }
