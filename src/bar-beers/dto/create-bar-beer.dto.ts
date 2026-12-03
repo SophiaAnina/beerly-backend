@@ -27,13 +27,7 @@ export class CreateBarBeerDto {
     @Max(1000)
     bar_beer_price: number;
 
-    @IsDate()
-    @IsNotEmpty()
-    bar_beer_created: string;
 
-    @IsDate()
-    @IsNotEmpty()
-    bar_beer_updated: string;
 
     @IsBoolean()
     @IsNotEmpty()
