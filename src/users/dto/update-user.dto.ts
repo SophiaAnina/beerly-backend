@@ -1,5 +1,5 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
 import { CreateUserDto } from './create-user.dto';
 
-// Every field of CreateUserDto becomes optional, keeping its validators
-export class UpdateUserDto extends PartialType(CreateUserDto) { }
+// Every field except password becomes optional (passwords change via updatePassword)
+export class UpdateUserDto extends PartialType(OmitType(CreateUserDto, ['password'] as const)) { }

@@ -15,10 +15,6 @@ export class BarsService {
     private readonly barsRepository: Repository<Bar>,
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
-    @InjectRepository(Atmosphere)
-    private readonly atmosphereRepo: Repository<Atmosphere>,
-    @InjectRepository(Characteristic)
-    private readonly characteristicRepo: Repository<Characteristic>,
   ) { }
   async create(createBarDto: CreateBarDto): Promise<Bar> {
 
@@ -33,19 +29,6 @@ export class BarsService {
       verified_at: null,
       deleted_at: null,
     });
-
-    if (createBarDto.atmosphere_ids.length) {
-      const found = await this.atmosphereRepo.findBy({ atmosphere_id: In(createBarDto.atmosphere_ids) });
-      if (found.length !== new Set(createBarDto.atmosphere_ids).size)
-        throw new NotFoundException('One or more atmosphere id s do not exist');
-      bar.atmospheres = found;
-    }
-    if (createBarDto.characteristic_ids.length) {
-      const found = await this.characteristicRepo.findBy({ characteristic_id: In(createBarDto.characteristic_ids) });
-      if (found.length !== new Set(createBarDto.characteristic_ids).size)
-        throw new NotFoundException('One or more characteristic_ids do not exist');
-      bar.characteristics = found;
-    }
     const savedBar = await this.barsRepository.save(bar);
     return savedBar;
 
@@ -96,35 +79,12 @@ export class BarsService {
     return bar;
   }
 
-  async update(id: string, updateBarDto: UpdateBarDto) {
-    const bar = await this.barsRepository.findOneBy({ bar_id: id });
-    if (!bar) throw new NotFoundException(`Bar ${id} not found`);
+  update(id: string, updateBarDto: UpdateBarDto) {
 
-    if (updateBarDto.bar_name !== undefined) bar.bar_name = updateBarDto.bar_name;
-    if (updateBarDto.bar_address !== undefined) bar.bar_address = updateBarDto.bar_address;
-    if (updateBarDto.bar_latitude !== undefined) bar.bar_latitude = updateBarDto.bar_latitude;
-    if (updateBarDto.bar_longitude !== undefined) bar.bar_longitude = updateBarDto.bar_longitude;
 
-    if (updateBarDto.atmosphere_ids) {
-      const found = await this.atmosphereRepo.findBy({ atmosphere_id: In(updateBarDto.atmosphere_ids) });
-      if (found.length !== new Set(updateBarDto.atmosphere_ids).size)
-        throw new NotFoundException('One or more atmosphere_ids do not exist');
-      bar.atmospheres = found;
-    }
-    if (updateBarDto.characteristic_ids) {
-      const found = await this.characteristicRepo.findBy({ characteristic_id: In(updateBarDto.characteristic_ids) });
-      if (found.length !== new Set(updateBarDto.characteristic_ids).size)
-        throw new NotFoundException('One or more characteristic_ids do not exist');
-      bar.characteristics = found;
-    }
-
-    await this.barsRepository.save(bar);
-    return this.findOne(id);
   }
 
-  async remove(id: string) {
-    const result = await this.barsRepository.softDelete(id);
-    if (!result.affected) throw new NotFoundException(`Bar ${id} not found`);
-    return { deleted: true, bar_id: id };
+  remove(id: string) {
+    return `This action removes a #${id} bar`;
   }
 }

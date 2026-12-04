@@ -1,30 +1,21 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe } from '@nestjs/common';
 import { BeerReviewsService } from './beer-reviews.service';
 import { CreateBeerReviewDto } from './dto/create-beer-review.dto';
 import { UpdateBeerReviewDto } from './dto/update-beer-review.dto';
-import { AuthGuard } from '../auth/auth.guard';
-import type { AuthenticatedRequest } from '../auth/auth.guard';
 
 @Controller('beer-reviews')
 export class BeerReviewsController {
   constructor(private readonly beerReviewsService: BeerReviewsService) { }
 
-  @UseGuards(AuthGuard)
   @Post()
-  create(@Body() createBeerReviewDto: CreateBeerReviewDto, @Req() req: AuthenticatedRequest) {
-    return this.beerReviewsService.create(createBeerReviewDto, req.user.id);
+  create(@Body() createBeerReviewDto: CreateBeerReviewDto) {
+    // TODO: replace dto.user_id with req.user.user_id once auth is in
+    return this.beerReviewsService.create(createBeerReviewDto, createBeerReviewDto.user_id);
   }
 
   @Get()
   findAll() {
     return this.beerReviewsService.findAll();
-  }
-
-  // Declared before ':id' routes so "mine" is not parsed as an id
-  @UseGuards(AuthGuard)
-  @Get('mine')
-  findMine(@Req() req: AuthenticatedRequest) {
-    return this.beerReviewsService.findByUser(req.user.id);
   }
 
   // this should be under bar-beers or beers probably?
