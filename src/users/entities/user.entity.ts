@@ -36,4 +36,5 @@ export class User {
 
     @Column({ default: 'user' })
     user_role: string;
+    
 }

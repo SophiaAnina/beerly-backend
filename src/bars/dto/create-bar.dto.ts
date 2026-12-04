@@ -37,7 +37,7 @@ export class CreateBarDto {
 
     // remove when auth is set up, use token
     @IsNotEmpty()
-    @IsString()
+    @IsUUID()
     created_by: string;
 
 
