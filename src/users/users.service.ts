@@ -63,6 +63,7 @@ export class UsersService {
       name: savedUser.name,
       last_name: savedUser.last_name,
       email: savedUser.email,
+      date_of_birth: savedUser.date_of_birth,
     };
   }
 
@@ -88,6 +89,7 @@ export class UsersService {
         last_name: true,
         email: true,
         created_at: true,
+        date_of_birth: true,
       },
     });
 
