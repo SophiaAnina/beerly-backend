@@ -2,7 +2,7 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, JoinTable, Ma
 import { BarBeer } from '../../bar-beers/entities/bar-beer.entity';
 import { Atmosphere } from '../../atmospheres/entities/atmosphere.entity';
 import { Characteristic } from '../../characteristics/entities/characteristic.entity';
-import { BarBeer } from '../../bar-beers/entities/bar-beer.entity';
+
 import { User } from '../../users/entities/user.entity';
 
 @Entity()
@@ -37,7 +37,7 @@ export class Bar {
     @Column({ type: 'boolean', default: false })
     is_verified: boolean;
 
-    
+
 
     // add a join to user : which admin verified it 
     @Column({ type: 'timestamp', nullable: true })
