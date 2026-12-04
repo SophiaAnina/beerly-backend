@@ -2,9 +2,11 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CreateBarDto } from './dto/create-bar.dto';
 import { UpdateBarDto } from './dto/update-bar.dto';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Bar } from './entities/bar.entity';
 import { User } from '../users/entities/user.entity';
+import { Characteristic } from '../characteristics/entities/characteristic.entity';
+import { Atmosphere } from '../atmospheres/entities/atmosphere.entity';
 
 @Injectable()
 export class BarsService {

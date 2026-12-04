@@ -26,7 +26,7 @@ export class CreateBarDto {
     characteristic_id: string;
 
     @IsNotEmpty()
-    @IsString()
+    @IsUUID()
     created_by: string;
 
     @IsNotEmpty()
