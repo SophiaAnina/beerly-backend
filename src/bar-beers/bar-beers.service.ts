@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateBarBeerDto } from './dto/create-bar-beer.dto';
 import { UpdateBarBeerDto } from './dto/update-bar-beer.dto';
 import { BarBeer } from './entities/bar-beer.entity';
@@ -7,6 +7,8 @@ import { Beer } from '../beers/entities/beer.entity';
 import { BeerServing } from '../beer-servings/entities/beer-serving.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { UserRole } from '../user_role_enum';
+import type { AuthenticatedRequest } from '../auth/auth.guard';
 
 @Injectable()
 export class BarBeersService {
@@ -22,12 +24,18 @@ export class BarBeersService {
   ) { }
 
 
-  async create(createBarBeerDto: CreateBarBeerDto) {
+  async create(
+    createBarBeerDto: CreateBarBeerDto,
+    actor: AuthenticatedRequest['user'],
+  ) {
     const bar = await this.barRepository.findOneBy({
       bar_id: createBarBeerDto.bar_id,
     });
     if (!bar) {
       throw new NotFoundException(`Bar with ID ${createBarBeerDto.bar_id} not found`,);
+    }
+    if (actor.role === UserRole.USER && bar.created_by !== actor.id) {
+      throw new ForbiddenException('You can only add beer to your own bars');
     }
     const beer = await this.beerRepository.findOneBy({
       beer_id: createBarBeerDto.beer_id,
@@ -97,11 +105,63 @@ export class BarBeersService {
 
   }
 
-  update(id: string, updateBarBeerDto: UpdateBarBeerDto) {
-    return `This action updates a #${id} barBeer`;
+  async update(
+    id: string,
+    updateBarBeerDto: UpdateBarBeerDto,
+    actor: AuthenticatedRequest['user'],
+  ) {
+    const barBeer = await this.barBeersRepository.findOne({
+      where: { bar_beer_id: id },
+      relations: { bar: true },
+    });
+    if (!barBeer) {
+      throw new NotFoundException(`Bar Beer with ID ${id} not found`);
+    }
+    if (actor.role === UserRole.USER && barBeer.bar.created_by !== actor.id) {
+      throw new ForbiddenException('You can only update beer at your own bars');
+    }
+
+    if (updateBarBeerDto.beer_serving_id !== undefined) {
+      const beerServing = await this.beerServingRepository.findOneBy({
+        beer_serving_id: updateBarBeerDto.beer_serving_id,
+      });
+      if (!beerServing) {
+        throw new NotFoundException(
+          `Serving type with ID ${updateBarBeerDto.beer_serving_id} not found`,
+        );
+      }
+      barBeer.beer_serving = beerServing;
+    }
+    if (updateBarBeerDto.bar_beer_size !== undefined) {
+      barBeer.bar_beer_size = updateBarBeerDto.bar_beer_size;
+    }
+    if (updateBarBeerDto.bar_beer_price !== undefined) {
+      barBeer.bar_beer_price = updateBarBeerDto.bar_beer_price;
+    }
+    if (updateBarBeerDto.bar_beer_is_active !== undefined) {
+      barBeer.bar_beer_is_active = updateBarBeerDto.bar_beer_is_active;
+    }
+
+    await this.barBeersRepository.save(barBeer);
+    return this.findOne(id);
   }
 
-  remove(id: string) {
-    return `This action removes a #${id} barBeer`;
+  async remove(id: string, actor: AuthenticatedRequest['user']) {
+    const barBeer = await this.barBeersRepository.findOne({
+      where: { bar_beer_id: id },
+      relations: { bar: true },
+    });
+    if (!barBeer) {
+      throw new NotFoundException(`Bar Beer with ID ${id} not found`);
+    }
+    if (actor.role === UserRole.USER && barBeer.bar.created_by !== actor.id) {
+      throw new ForbiddenException('You can only delete beer at your own bars');
+    }
+
+    const result = await this.barBeersRepository.delete(id);
+    if (!result.affected) {
+      throw new NotFoundException(`Bar Beer with ID ${id} not found`);
+    }
+    return { deleted: true, bar_beer_id: id };
   }
 }

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateBeerReviewDto } from './dto/create-beer-review.dto';
 import { UpdateBeerReviewDto } from './dto/update-beer-review.dto';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -6,6 +6,8 @@ import { Repository, In } from 'typeorm';
 import { BeerReview } from './entities/beer-review.entity';
 import { BarBeer } from '../bar-beers/entities/bar-beer.entity';
 import { BeerFlavor } from '../beer-flavors/entities/beer-flavor.entity';
+import { UserRole } from '../user_role_enum';
+import type { AuthenticatedRequest } from '../auth/auth.guard';
 
 @Injectable()
 export class BeerReviewsService {
@@ -59,9 +61,19 @@ export class BeerReviewsService {
     });
   }
 
-  async update(id: string, updateBeerReviewDto: UpdateBeerReviewDto) {
-    const review = await this.reviewRepo.findOneBy({ beer_review_id: id });
+  async update(
+    id: string,
+    updateBeerReviewDto: UpdateBeerReviewDto,
+    actor: AuthenticatedRequest['user'],
+  ) {
+    const review = await this.reviewRepo.findOne({
+      where: { beer_review_id: id },
+      relations: { user: true },
+    });
     if (!review) throw new NotFoundException(`BeerReview with ID ${id} not found`);
+    if (actor.role === UserRole.USER && review.user.user_id !== actor.id) {
+      throw new ForbiddenException('You can only update your own reviews');
+    }
 
     if (updateBeerReviewDto.beer_rating !== undefined) review.beer_rating = updateBeerReviewDto.beer_rating;
     if (updateBeerReviewDto.beer_comment !== undefined) review.beer_comment = updateBeerReviewDto.beer_comment;
@@ -75,9 +87,18 @@ export class BeerReviewsService {
     await this.reviewRepo.save(review);
     return this.findOne(id);
   }
-  async remove(id: string) {
-    const review = await this.reviewRepo.delete(id);
+  async remove(id: string, actor: AuthenticatedRequest['user']) {
+    const review = await this.reviewRepo.findOne({
+      where: { beer_review_id: id },
+      relations: { user: true },
+    });
     if (!review) throw new NotFoundException(`BeerReview with ID ${id} not found`);
+    if (actor.role === UserRole.USER && review.user.user_id !== actor.id) {
+      throw new ForbiddenException('You can only delete your own reviews');
+    }
+
+    const result = await this.reviewRepo.delete(id);
+    if (!result.affected) throw new NotFoundException(`BeerReview with ID ${id} not found`);
     return { deleted: true, beer_review_id: id };
 
   }

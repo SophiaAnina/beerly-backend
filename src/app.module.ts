@@ -21,10 +21,12 @@ import { BeerFlavorsModule } from './beer-flavors/beer-flavors.module';
 import { BarBeersModule } from './bar-beers/bar-beers.module';
 import { BarReviewsModule } from './bar-reviews/bar-reviews.module';
 import { BeerReviewsModule } from './beer-reviews/beer-reviews.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    AuthModule,
     UsersModule,
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],

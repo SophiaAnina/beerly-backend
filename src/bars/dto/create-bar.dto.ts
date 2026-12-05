@@ -35,10 +35,4 @@ export class CreateBarDto {
     characteristic_ids: string[];
 
 
-    // remove when auth is set up, use token
-    @IsNotEmpty()
-    @IsString()
-    created_by: string;
-
-
 }

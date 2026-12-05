@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateBarReviewDto } from './dto/create-bar-review.dto';
 import { UpdateBarReviewDto } from './dto/update-bar-review.dto';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -7,6 +7,8 @@ import { BarReview } from './entities/bar-review.entity';
 import { Bar } from '../bars/entities/bar.entity';
 import { Atmosphere } from '../atmospheres/entities/atmosphere.entity';
 import { Characteristic } from '../characteristics/entities/characteristic.entity';
+import { UserRole } from '../user_role_enum';
+import type { AuthenticatedRequest } from '../auth/auth.guard';
 
 
 @Injectable()
@@ -79,9 +81,19 @@ export class BarReviewsService {
     });
   }
 
-  async update(id: string, updateBarReviewDto: UpdateBarReviewDto) {
-    const review = await this.reviewRepo.findOneBy({ bar_review_id: id });
+  async update(
+    id: string,
+    updateBarReviewDto: UpdateBarReviewDto,
+    actor: AuthenticatedRequest['user'],
+  ) {
+    const review = await this.reviewRepo.findOne({
+      where: { bar_review_id: id },
+      relations: { user: true },
+    });
     if (!review) throw new NotFoundException(`BarReview ${id} not found`);
+    if (actor.role === UserRole.USER && review.user.user_id !== actor.id) {
+      throw new ForbiddenException('You can only update your own reviews');
+    }
 
     if (updateBarReviewDto.bar_rating !== undefined) review.bar_rating = updateBarReviewDto.bar_rating;
     if (updateBarReviewDto.bar_comment !== undefined) review.bar_comment = updateBarReviewDto.bar_comment;
@@ -104,9 +116,18 @@ export class BarReviewsService {
     return this.findOne(id);
   }
 
-  async remove(id: string) {
-    const review = await this.reviewRepo.delete(id);
-    if (!review) throw new NotFoundException(`BarReview with ID ${id} not found`);
+  async remove(id: string, actor: AuthenticatedRequest['user']) {
+    const review = await this.reviewRepo.findOne({
+      where: { bar_review_id: id },
+      relations: { user: true },
+    });
+    if (!review) throw new NotFoundException(`BarReview ${id} not found`);
+    if (actor.role === UserRole.USER && review.user.user_id !== actor.id) {
+      throw new ForbiddenException('You can only delete your own reviews');
+    }
+
+    const result = await this.reviewRepo.delete(id);
+    if (!result.affected) throw new NotFoundException(`BarReview with ID ${id} not found`);
     return { deleted: true, bar_review_id: id };
   }
 }
