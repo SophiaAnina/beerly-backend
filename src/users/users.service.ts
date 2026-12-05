@@ -8,7 +8,6 @@ import { UpdatePasswordDto } from './dto/update-password.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
-import { UserRole } from './user-role.enum';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
@@ -48,7 +47,7 @@ export class UsersService {
       date_of_birth: createUserDto.date_of_birth,
       email: email,
       hashed_password: hashedPassword,
-      user_role: UserRole.USER,
+      user_role: 'user',
       user_verified_at: null,
       deleted_at: null,
       verification_key: null,

@@ -1,5 +1,4 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe } from '@nestjs/common';
-import { AdminOnly } from '../auth/roles.decorator';
 import { BeerReviewsService } from './beer-reviews.service';
 import { CreateBeerReviewDto } from './dto/create-beer-review.dto';
 import { UpdateBeerReviewDto } from './dto/update-beer-review.dto';
@@ -37,7 +36,6 @@ export class BeerReviewsController {
     return this.beerReviewsService.update(id, updateBeerReviewDto);
   }
 
-  @AdminOnly()
   @Delete(':id')
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.beerReviewsService.remove(id);

@@ -1,6 +1,5 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe, UseGuards, Req } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
-import { AdminOnly } from '../auth/roles.decorator';
 import type { AuthenticatedRequest } from '../auth/auth.guard';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -27,7 +26,7 @@ export class UsersController {
     return this.usersService.findOne(req.user.id);
   }
 
-  @AdminOnly()
+  @UseGuards(AuthGuard)
   @Get()
   findAll() {
     return this.usersService.findAll();
@@ -53,7 +52,6 @@ export class UsersController {
     return this.usersService.updatePassword(req.user.id, updatePasswordDto);
   }
 
-  @AdminOnly()
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.usersService.remove(+id);
