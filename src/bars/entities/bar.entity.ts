@@ -3,7 +3,6 @@ import { BarBeer } from '../../bar-beers/entities/bar-beer.entity';
 import { Atmosphere } from '../../atmospheres/entities/atmosphere.entity';
 import { Characteristic } from '../../characteristics/entities/characteristic.entity';
 
-import { User } from '../../users/entities/user.entity';
 
 @Entity()
 export class Bar {
@@ -24,7 +23,6 @@ export class Bar {
     bar_longitude: number;
 
     // add a join to user : created by
-    @OneToMany(() => User, (user) => user.user_id)
     @Column({ type: 'varchar', length: 100 })
     created_by: string;
 

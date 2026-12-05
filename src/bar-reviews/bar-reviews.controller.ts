@@ -4,6 +4,7 @@ import {
 import { BarReviewsService } from './bar-reviews.service';
 import { CreateBarReviewDto } from './dto/create-bar-review.dto';
 import { UpdateBarReviewDto } from './dto/update-bar-review.dto';
+import { AdminOnly } from '../auth/roles.decorator';
 
 
 @Controller('bar-reviews')
@@ -47,6 +48,7 @@ export class BarReviewsController {
     return this.barReviewsService.update(id, updateBarReviewDto);
   }
 
+  @AdminOnly()
   @Delete(':id')
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.barReviewsService.remove(id);

@@ -1,4 +1,5 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe } from '@nestjs/common';
+import { AdminOnly } from '../auth/roles.decorator';
 import { BeerServingsService } from './beer-servings.service';
 import { CreateBeerServingDto } from './dto/create-beer-serving.dto';
 import { UpdateBeerServingDto } from './dto/update-beer-serving.dto';
@@ -7,6 +8,7 @@ import { UpdateBeerServingDto } from './dto/update-beer-serving.dto';
 export class BeerServingsController {
   constructor(private readonly beerServingsService: BeerServingsService) { }
 
+  @AdminOnly()
   @Post()
   create(@Body() createBeerServingDto: CreateBeerServingDto) {
     return this.beerServingsService.create(createBeerServingDto);
@@ -22,11 +24,13 @@ export class BeerServingsController {
     return this.beerServingsService.findOne(id);
   }
 
+  @AdminOnly()
   @Patch(':id')
   update(@Param('id', ParseUUIDPipe) id: string, @Body() updateBeerServingDto: UpdateBeerServingDto) {
     return this.beerServingsService.update(id, updateBeerServingDto);
   }
 
+  @AdminOnly()
   @Delete(':id')
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.beerServingsService.remove(id);
