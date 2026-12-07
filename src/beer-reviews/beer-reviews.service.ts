@@ -101,5 +101,7 @@ export class BeerReviewsService {
     if (!result.affected) throw new NotFoundException(`BeerReview with ID ${id} not found`);
     return { deleted: true, beer_review_id: id };
 
+  remove(id: string) {
+    return `This action removes a #${id} beerReview`;
   }
 }

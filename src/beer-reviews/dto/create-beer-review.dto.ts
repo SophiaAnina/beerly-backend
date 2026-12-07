@@ -19,7 +19,8 @@ export class CreateBeerReviewDto {
     @IsUUID('4', { each: true })
     beer_flavor_ids: string[];
 
-
+    @IsDate()
+    beer_review_created: Date;
 }
 
 

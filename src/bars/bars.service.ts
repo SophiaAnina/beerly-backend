@@ -17,10 +17,6 @@ export class BarsService {
     private readonly barsRepository: Repository<Bar>,
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
-    @InjectRepository(Atmosphere)
-    private readonly atmosphereRepo: Repository<Atmosphere>,
-    @InjectRepository(Characteristic)
-    private readonly characteristicRepo: Repository<Characteristic>,
   ) { }
   async create(
     createBarDto: CreateBarDto,
@@ -39,19 +35,6 @@ export class BarsService {
       verified_at: isAdmin ? new Date() : null,
       deleted_at: null,
     });
-
-    if (createBarDto.atmosphere_ids.length) {
-      const found = await this.atmosphereRepo.findBy({ atmosphere_id: In(createBarDto.atmosphere_ids) });
-      if (found.length !== new Set(createBarDto.atmosphere_ids).size)
-        throw new NotFoundException('One or more atmosphere id s do not exist');
-      bar.atmospheres = found;
-    }
-    if (createBarDto.characteristic_ids.length) {
-      const found = await this.characteristicRepo.findBy({ characteristic_id: In(createBarDto.characteristic_ids) });
-      if (found.length !== new Set(createBarDto.characteristic_ids).size)
-        throw new NotFoundException('One or more characteristic_ids do not exist');
-      bar.characteristics = found;
-    }
     const savedBar = await this.barsRepository.save(bar);
     return savedBar;
 
@@ -141,8 +124,6 @@ export class BarsService {
       bar.characteristics = found;
     }
 
-    await this.barsRepository.save(bar);
-    return this.findOne(id);
   }
 
   async remove(id: string, actor: AuthenticatedRequest['user']) {
