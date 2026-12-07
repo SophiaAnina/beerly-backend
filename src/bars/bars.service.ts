@@ -17,6 +17,10 @@ export class BarsService {
     private readonly barsRepository: Repository<Bar>,
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
+    @InjectRepository(Atmosphere)
+    private readonly atmosphereRepo: Repository<Atmosphere>,
+    @InjectRepository(Characteristic)
+    private readonly characteristicRepo: Repository<Characteristic>,
   ) { }
   async create(
     createBarDto: CreateBarDto,
@@ -124,6 +128,8 @@ export class BarsService {
       bar.characteristics = found;
     }
 
+    await this.barsRepository.save(bar);
+    return this.findOne(id);
   }
 
   async remove(id: string, actor: AuthenticatedRequest['user']) {

@@ -1,4 +1,5 @@
-import { IsString, IsNotEmpty, IsUUID, IsArray, Min, Max, MaxLength, IsInt, IsOptional } from "class-validator";
+import { IsString, IsNotEmpty, IsUUID, IsArray, Min, Max, MaxLength, IsInt, IsOptional, IsDate } from "class-validator";
+import { Type } from "class-transformer";
 
 export class CreateBeerReviewDto {
     @IsUUID()
@@ -19,6 +20,7 @@ export class CreateBeerReviewDto {
     @IsUUID('4', { each: true })
     beer_flavor_ids: string[];
 
+    @Type(() => Date)
     @IsDate()
     beer_review_created: Date;
 }

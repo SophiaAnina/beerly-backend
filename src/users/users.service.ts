@@ -166,9 +166,6 @@ import { UserRole } from '../user_role_enum';
       if (updateUserDto.date_of_birth !== undefined) {
         user.date_of_birth = updateUserDto.date_of_birth;
       }
-      if (updateUserDto.password !== undefined) {
-        user.hashed_password = await bcrypt.hash(updateUserDto.password, 12);
-      }
 
       await this.usersRepository.save(user);
       return this.findOne(id);
