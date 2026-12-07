@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CreateBarDto } from './dto/create-bar.dto';
 import { UpdateBarDto } from './dto/update-bar.dto';
@@ -7,6 +7,8 @@ import { Bar } from './entities/bar.entity';
 import { User } from '../users/entities/user.entity';
 import { Characteristic } from '../characteristics/entities/characteristic.entity';
 import { Atmosphere } from '../atmospheres/entities/atmosphere.entity';
+import { UserRole } from '../user_role_enum';
+import type { AuthenticatedRequest } from '../auth/auth.guard';
 
 @Injectable()
 export class BarsService {
@@ -16,17 +18,21 @@ export class BarsService {
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
   ) { }
-  async create(createBarDto: CreateBarDto): Promise<Bar> {
+  async create(
+    createBarDto: CreateBarDto,
+    actor: AuthenticatedRequest['user'],
+  ): Promise<Bar> {
+    const isAdmin = actor.role === UserRole.ADMIN;
 
     const bar = this.barsRepository.create({
       bar_name: createBarDto.bar_name,
       bar_address: createBarDto.bar_address,
       bar_latitude: createBarDto.bar_latitude,
       bar_longitude: createBarDto.bar_longitude,
-      created_by: createBarDto.created_by,
+      created_by: actor.id,
       created_at: new Date(),
-      is_verified: false,
-      verified_at: null,
+      is_verified: isAdmin,
+      verified_at: isAdmin ? new Date() : null,
       deleted_at: null,
     });
     const savedBar = await this.barsRepository.save(bar);
@@ -79,12 +85,56 @@ export class BarsService {
     return bar;
   }
 
-  update(id: string, updateBarDto: UpdateBarDto) {
+  async update(
+    id: string,
+    updateBarDto: UpdateBarDto,
+    actor: AuthenticatedRequest['user'],
+  ) {
+    const bar = await this.barsRepository.findOneBy({ bar_id: id });
+    if (!bar) throw new NotFoundException(`Bar ${id} not found`);
 
+    if (actor.role === UserRole.USER) {
+      if (bar.created_by !== actor.id) {
+        throw new ForbiddenException('You can only update your own bars');
+      }
+    } else {
+      const creator = await this.usersRepository.findOneBy({
+        user_id: bar.created_by,
+      });
+      if (creator?.user_role !== UserRole.ADMIN) {
+        throw new ForbiddenException('Admins cannot update user-created bars');
+      }
+    }
+
+    if (updateBarDto.bar_name !== undefined) bar.bar_name = updateBarDto.bar_name;
+    if (updateBarDto.bar_address !== undefined) bar.bar_address = updateBarDto.bar_address;
+    if (updateBarDto.bar_latitude !== undefined) bar.bar_latitude = updateBarDto.bar_latitude;
+    if (updateBarDto.bar_longitude !== undefined) bar.bar_longitude = updateBarDto.bar_longitude;
+
+    if (updateBarDto.atmosphere_ids) {
+      const found = await this.atmosphereRepo.findBy({ atmosphere_id: In(updateBarDto.atmosphere_ids) });
+      if (found.length !== new Set(updateBarDto.atmosphere_ids).size)
+        throw new NotFoundException('One or more atmosphere_ids do not exist');
+      bar.atmospheres = found;
+    }
+    if (updateBarDto.characteristic_ids) {
+      const found = await this.characteristicRepo.findBy({ characteristic_id: In(updateBarDto.characteristic_ids) });
+      if (found.length !== new Set(updateBarDto.characteristic_ids).size)
+        throw new NotFoundException('One or more characteristic_ids do not exist');
+      bar.characteristics = found;
+    }
 
   }
 
-  remove(id: string) {
-    return `This action removes a #${id} bar`;
+  async remove(id: string, actor: AuthenticatedRequest['user']) {
+    const bar = await this.barsRepository.findOneBy({ bar_id: id });
+    if (!bar) throw new NotFoundException(`Bar ${id} not found`);
+    if (actor.role === UserRole.USER && bar.created_by !== actor.id) {
+      throw new ForbiddenException('You can only delete your own bars');
+    }
+
+    const result = await this.barsRepository.softDelete(id);
+    if (!result.affected) throw new NotFoundException(`Bar ${id} not found`);
+    return { deleted: true, bar_id: id };
   }
 }

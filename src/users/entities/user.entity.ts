@@ -1,4 +1,5 @@
 import { Column, Entity, PrimaryGeneratedColumn, CreateDateColumn } from 'typeorm';
+import { UserRole } from '../../user_role_enum';
 @Entity()
 export class User {
     @PrimaryGeneratedColumn('uuid')
@@ -34,7 +35,6 @@ export class User {
     @Column({ type: 'varchar', nullable: true })
     reset_password_key: string | null;
 
-    @Column({ default: 'user' })
-    user_role: string;
-    
+    @Column({ type: 'enum', enum: UserRole, default: UserRole.USER })
+    user_role: UserRole;
 }

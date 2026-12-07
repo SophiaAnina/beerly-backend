@@ -2,11 +2,13 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe } from
 import { CharacteristicsService } from './characteristics.service';
 import { CreateCharacteristicDto } from './dto/create-characteristic.dto';
 import { UpdateCharacteristicDto } from './dto/update-characteristic.dto';
+import { AdminOnly } from '../auth/admin-only.decorator';
 
 @Controller('characteristics')
 export class CharacteristicsController {
   constructor(private readonly characteristicsService: CharacteristicsService) { }
 
+  @AdminOnly()
   @Post()
   create(@Body() createCharacteristicDto: CreateCharacteristicDto) {
     return this.characteristicsService.create(createCharacteristicDto);
@@ -22,11 +24,13 @@ export class CharacteristicsController {
     return this.characteristicsService.findOne(id);
   }
 
+  @AdminOnly()
   @Patch(':id')
   update(@Param('id', ParseUUIDPipe) id: string, @Body() updateCharacteristicDto: UpdateCharacteristicDto) {
     return this.characteristicsService.update(id, updateCharacteristicDto);
   }
 
+  @AdminOnly()
   @Delete(':id')
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.characteristicsService.remove(id);

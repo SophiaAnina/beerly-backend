@@ -7,9 +7,8 @@ import { User } from '../users/entities/user.entity';
 import { Atmosphere } from '../atmospheres/entities/atmosphere.entity';
 import { Characteristic } from '../characteristics/entities/characteristic.entity';
 
-
 @Module({
-  imports: [TypeOrmModule.forFeature([Bar, User, Atmosphere, Characteristic]),],
+  imports: [TypeOrmModule.forFeature([Bar, User, Atmosphere, Characteristic])],
 
   controllers: [BarsController],
   providers: [BarsService],

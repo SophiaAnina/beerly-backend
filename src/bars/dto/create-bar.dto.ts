@@ -29,16 +29,4 @@ export class CreateBarDto {
     @IsUUID()
     created_by: string;
 
-    @IsNotEmpty()
-    @IsString()
-    is_verified: string;
-
-    @IsNotEmpty()
-    verified_at: Date;
-
-
-
-
-
-
 }

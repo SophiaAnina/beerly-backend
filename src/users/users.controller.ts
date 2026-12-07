@@ -41,19 +41,18 @@ export class UsersController {
 
 
   @UseGuards(AuthGuard)
-  @Patch('me')
-  update(@Req() req: AuthenticatedRequest, @Body() updateUserDto: UpdateUserDto) {
-    return this.usersService.update(req.user.id, updateUserDto);
+  @Patch(':id')
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() updateUserDto: UpdateUserDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.usersService.update(id, updateUserDto, req.user.id);
   }
 
   @UseGuards(AuthGuard)
-  @Patch('me/password')
-  updatePassword(@Req() req: AuthenticatedRequest, @Body() updatePasswordDto: UpdatePasswordDto) {
-    return this.usersService.updatePassword(req.user.id, updatePasswordDto);
-  }
-
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.usersService.remove(+id);
+  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+    return this.usersService.remove(id, req.user.id);
   }
 }

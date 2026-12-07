@@ -2,12 +2,6 @@
 import { IsString, IsNotEmpty, IsUUID, IsArray, Min, Max, MaxLength, IsDate, IsInt, IsOptional } from "class-validator";
 
 export class CreateBarReviewDto {
-
-    // TODO : Once auth is in, remove user_id from the DTO and use req.user instead.
-
-    @IsUUID()
-    user_id: string;
-
     @IsUUID()
     bar_id: string;
 
