@@ -77,7 +77,7 @@ export class BarBeersService {
       },
       relations: {
         bar: true,
-        beer: true,
+        beer: { beer_type: true },
         beer_serving: true,
       }
     })

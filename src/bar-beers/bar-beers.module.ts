@@ -6,11 +6,10 @@ import { BarBeer } from './entities/bar-beer.entity';
 import { Bar } from '../bars/entities/bar.entity';
 import { Beer } from '../beers/entities/beer.entity';
 import { BeerServing } from '../beer-servings/entities/beer-serving.entity';
-import { JwtModule } from '@nestjs/jwt';
 import { User } from '../users/entities/user.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([BarBeer, Bar, Beer, BeerServing, User]), JwtModule],
+  imports: [TypeOrmModule.forFeature([BarBeer, Bar, Beer, BeerServing, User])],
   controllers: [BarBeersController],
   providers: [BarBeersService],
 })
