@@ -1,6 +1,7 @@
 import { Column, Entity, PrimaryGeneratedColumn, CreateDateColumn } from 'typeorm';
 import { UserRole } from '../../user_role_enum';
 @Entity()
+
 export class User {
     @PrimaryGeneratedColumn('uuid')
     user_id: string;
