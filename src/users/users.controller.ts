@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe, UseGuards, Req, Query, BadRequestException } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
 import type { AuthenticatedRequest } from '../auth/auth.guard';
 import { UsersService } from './users.service';
@@ -6,6 +6,7 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { LoginUserDto } from './dto/login-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
+import { ResendVerificationDto } from './dto/resend-verification.dto';
 
 @Controller('users')
 export class UsersController {
@@ -15,6 +16,20 @@ export class UsersController {
   create(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto);
   }
+
+  @Get('verify-email')
+  verifyEmail(@Query('token') token?: string) {
+    if (!token) {
+      throw new BadRequestException('Verification token is required');
+    }
+    return this.usersService.verifyEmail(token);
+  }
+
+  @Post('resend-verification')
+  resendVerification(@Body() dto: ResendVerificationDto) {
+    return this.usersService.resendVerification(dto.email);
+  }
+
   @Post('login')
   logIn(@Body() loginUserDto: LoginUserDto) {
     const { email, password } = loginUserDto;
