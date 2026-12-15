@@ -63,8 +63,11 @@ interface VerificationTokenPayload {
         payload = await this.jwtService.verifyAsync<VerificationTokenPayload>(token, {
           secret: this.verificationSecret,
         });
-      } catch {
-        throw new BadRequestException('Invalid or expired verification token');
+      } catch (error) {
+        if (error instanceof Error && error.name === 'TokenExpiredError') {
+          throw new BadRequestException('Verification link has expired. Request a new one from the login screen.');
+        }
+        throw new BadRequestException('Invalid verification link');
       }
 
       const user = await this.usersRepository.findOneBy({
@@ -78,7 +81,7 @@ interface VerificationTokenPayload {
         throw new BadRequestException('Email already verified');
       }
       if (user.verification_key !== token || user.email !== payload.email) {
-        throw new BadRequestException('Invalid or expired verification token');
+        throw new BadRequestException('This link was replaced by a newer one. Use the latest verification email.');
       }
 
       user.user_verified_at = new Date();
