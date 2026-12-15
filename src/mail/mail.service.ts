@@ -20,6 +20,9 @@ export class MailService {
           host,
           port,
           secure: port === 465,
+          connectionTimeout: 10_000,
+          greetingTimeout: 10_000,
+          socketTimeout: 15_000,
           auth: user && pass ? { user, pass } : undefined,
         })
       : null;
