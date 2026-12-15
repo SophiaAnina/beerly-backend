@@ -4,6 +4,7 @@ import {
   ConflictException,
   ForbiddenException,
   NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
@@ -13,7 +14,16 @@ import { User } from './entities/user.entity';
 import { IsNull, Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import { UserRole } from '../user_role_enum';
+import { MailService } from '../mail/mail.service';
+
+interface VerificationTokenPayload {
+  email: string;
+  sub: string;
+  iat?: number;
+  exp?: number;
+}
 
 @Injectable()
   export class UsersService {
@@ -21,13 +31,81 @@ import { UserRole } from '../user_role_enum';
       @InjectRepository(User)
       private readonly usersRepository: Repository<User>,
       private readonly jwtService: JwtService,
+      private readonly configService: ConfigService,
+      private readonly mailService: MailService,
     ) { }
+
+    // Derived secret so a verification token can never be used as an access token
+    private get verificationSecret(): string {
+      return `${this.configService.getOrThrow<string>('JWT_SECRET')}:email-verification`;
+    }
+
+    private async sendVerificationEmail(user: User) {
+      const token = await this.jwtService.signAsync(
+        { email: user.email, sub: user.user_id },
+        { secret: this.verificationSecret, expiresIn: '15m' },
+      );
+
+      user.verification_key = token;
+      await this.usersRepository.save(user);
+
+      const baseUrl = this.configService.get<string>('APP_URL') || 'http://localhost:3000';
+      await this.mailService.sendVerificationEmail(
+        user.email,
+        user.name,
+        `${baseUrl}/users/verify-email?token=${encodeURIComponent(token)}`,
+      );
+    }
+
+    async verifyEmail(token: string) {
+      let payload: VerificationTokenPayload;
+      try {
+        payload = await this.jwtService.verifyAsync<VerificationTokenPayload>(token, {
+          secret: this.verificationSecret,
+        });
+      } catch {
+        throw new BadRequestException('Invalid or expired verification token');
+      }
+
+      const user = await this.usersRepository.findOneBy({
+        user_id: payload.sub,
+        deleted_at: IsNull(),
+      });
+      if (!user) {
+        throw new NotFoundException('User not found');
+      }
+      if (user.user_verified_at) {
+        throw new BadRequestException('Email already verified');
+      }
+      if (user.verification_key !== token || user.email !== payload.email) {
+        throw new BadRequestException('Invalid or expired verification token');
+      }
+
+      user.user_verified_at = new Date();
+      user.verification_key = null;
+      await this.usersRepository.save(user);
+
+      return { message: 'Email verified successfully' };
+    }
+
+    async resendVerification(rawEmail: string) {
+      const user = await this.usersRepository.findOneBy({
+        email: rawEmail.trim().toLowerCase(),
+        deleted_at: IsNull(),
+      });
+
+      // Same response whether or not the account exists, to avoid email enumeration
+      if (user && !user.user_verified_at) {
+        await this.sendVerificationEmail(user);
+      }
+      return { message: 'If the account exists and is unverified, a new verification link was sent' };
+    }
 
     async create(createUserDto: CreateUserDto) {
 
 
       const email = createUserDto.email.trim().toLowerCase();
-
+      
 
       const existingUser = await this.usersRepository.findOneBy({
         email: email,
@@ -60,15 +138,19 @@ import { UserRole } from '../user_role_enum';
       // Saves the user to PostgreSQL
       const savedUser = await this.usersRepository.save(user);
 
+      await this.sendVerificationEmail(savedUser);
+
       // Returns only safe user information
       return {
         id: savedUser.user_id,
         name: savedUser.name,
         last_name: savedUser.last_name,
         email: savedUser.email,
+        message: 'Please check your email for the verification link',
       };
     }
 
+  
     findAll() {
       return this.usersRepository.find({
       where: { deleted_at: IsNull() },
@@ -114,6 +196,7 @@ import { UserRole } from '../user_role_enum';
           email: true,
           user_role: true,
           hashed_password: true,
+          user_verified_at: true,
         },
       });
 
@@ -124,6 +207,10 @@ import { UserRole } from '../user_role_enum';
       const isPasswordValid = await bcrypt.compare(password, user.hashed_password);
       if (!isPasswordValid) {
         throw new ConflictException('Invalid password');
+      }
+
+      if (!user.user_verified_at) {
+        throw new ForbiddenException('Email not verified. Please verify your email before logging in.');
       }
 
       return {
