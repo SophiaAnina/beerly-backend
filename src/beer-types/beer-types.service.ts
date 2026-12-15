@@ -1,30 +1,28 @@
 import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { CreateBeerTypeDto } from './dto/create-beer-type.dto';
 import { UpdateBeerTypeDto } from './dto/update-beer-type.dto';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { BeerType } from './entities/beer-type.entity';
 
 @Injectable()
 export class BeerTypesService {
   constructor(
-    @InjectRepository(BeerType)
-    private readonly beerTypesRepository: Repository<BeerType>,
+    @InjectModel(BeerType.name)
+    private readonly beerTypeModel: Model<BeerType>,
   ) { }
   create(createBeerTypeDto: CreateBeerTypeDto) {
-    const beerType = this.beerTypesRepository.create({
+    return this.beerTypeModel.create({
       beer_type_name: createBeerTypeDto.beer_type_name,
     });
-
-    return this.beerTypesRepository.save(beerType);
   }
 
   findAll() {
-    return this.beerTypesRepository.find();
+    return this.beerTypeModel.find();
   }
 
   findOne(id: string) {
-    return this.beerTypesRepository.findOneBy({ beer_type_id: id });
+    return this.beerTypeModel.findOne({ beer_type_id: id });
   }
 
   update(id: string, updateBeerTypeDto: UpdateBeerTypeDto) {

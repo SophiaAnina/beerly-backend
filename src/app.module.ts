@@ -1,15 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { MongooseModule } from '@nestjs/mongoose';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { UsersModule } from './users/users.module';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { User } from './users/entities/user.entity';
-import { Beer } from './beers/entities/beer.entity';
-import { Bar } from './bars/entities/bar.entity';
-import { Brewery } from './breweries/entities/brewery.entity';
-import { Atmosphere } from './atmospheres/entities/atmosphere.entity';
-import { Characteristic } from './characteristics/entities/characteristic.entity';
 import { BeersModule } from './beers/beers.module';
 import { BarsModule } from './bars/bars.module';
 import { BreweriesModule } from './breweries/breweries.module';
@@ -28,18 +22,10 @@ import { AuthModule } from './auth/auth.module';
     ConfigModule.forRoot({ isGlobal: true }),
     AuthModule,
     UsersModule,
-    TypeOrmModule.forRootAsync({
+    MongooseModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        type: 'postgres',
-        host: configService.get<string>('DB_HOST', 'localhost'),
-        port: configService.get<number>('DB_PORT', 5432),
-        username: configService.get<string>('DB_USERNAME'),
-        password: configService.get<string>('DB_PASSWORD'),
-        database: configService.get<string>('DB_DATABASE'),
-        entities: [User, Beer, Bar, Brewery, Atmosphere, Characteristic],
-        synchronize: true,
-        autoLoadEntities: true,
+        uri: configService.get<string>('MONGODB_URI', 'mongodb://localhost:27017/db-eksamen'),
       }),
     }),
     BeersModule,
@@ -57,4 +43,4 @@ import { AuthModule } from './auth/auth.module';
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}

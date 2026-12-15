@@ -4,10 +4,10 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { InjectModel } from '@nestjs/mongoose';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
-import { IsNull, Repository } from 'typeorm';
+import { Model } from 'mongoose';
 import { User } from '../users/entities/user.entity';
 import { UserRole } from '../user_role_enum';
 
@@ -19,8 +19,8 @@ export interface AuthenticatedRequest extends Request {
 export class AuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
-    @InjectRepository(User)
-    private readonly usersRepository: Repository<User>,
+    @InjectModel(User.name)
+    private readonly userModel: Model<User>,
   ) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -42,10 +42,9 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
-    const user = await this.usersRepository.findOne({
-      where: { user_id: payload.sub, deleted_at: IsNull() },
-      select: { user_id: true, user_role: true },
-    });
+    const user = await this.userModel
+      .findOne({ user_id: payload.sub, deleted_at: null })
+      .select('user_id user_role');
     if (!user || !Object.values(UserRole).includes(user.user_role)) {
       throw new UnauthorizedException();
     }

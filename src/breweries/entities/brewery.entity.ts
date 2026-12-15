@@ -1,15 +1,13 @@
-import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { schemaOptions, uuidProp } from '../../common/mongoose';
 
-@Entity('breweries')
+@Schema(schemaOptions({ collection: 'breweries' }))
 export class Brewery {
-
-    @PrimaryGeneratedColumn('uuid')
+    @Prop(uuidProp)
     brewery_id: string;
 
-    @Column({
-        type: 'varchar',
-        length: 200,
-        unique: true,
-    })
+    @Prop({ type: String, required: true, unique: true, maxlength: 200 })
     brewery_name: string;
 }
+
+export const BrewerySchema = SchemaFactory.createForClass(Brewery);

@@ -1,4 +1,3 @@
-
 import {
   Injectable,
   ConflictException,
@@ -8,9 +7,9 @@ import {
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { InjectRepository } from '@nestjs/typeorm';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { User } from './entities/user.entity';
-import { IsNull, Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { UserRole } from '../user_role_enum';
@@ -18,8 +17,8 @@ import { UserRole } from '../user_role_enum';
 @Injectable()
   export class UsersService {
     constructor(
-      @InjectRepository(User)
-      private readonly usersRepository: Repository<User>,
+      @InjectModel(User.name)
+      private readonly userModel: Model<User>,
       private readonly jwtService: JwtService,
     ) { }
 
@@ -29,9 +28,7 @@ import { UserRole } from '../user_role_enum';
       const email = createUserDto.email.trim().toLowerCase();
 
 
-      const existingUser = await this.usersRepository.findOneBy({
-        email: email,
-      });
+      const existingUser = await this.userModel.findOne({ email });
 
       if (existingUser) {
         throw new ConflictException('Email already exists');
@@ -43,8 +40,7 @@ import { UserRole } from '../user_role_enum';
         12,
       );
 
-      //Creates a User entity in memory
-      const user = this.usersRepository.create({
+      const savedUser = await this.userModel.create({
         name: createUserDto.name,
         last_name: createUserDto.last_name,
         date_of_birth: createUserDto.date_of_birth,
@@ -57,9 +53,6 @@ import { UserRole } from '../user_role_enum';
         reset_password_key: null,
       });
 
-      // Saves the user to PostgreSQL
-      const savedUser = await this.usersRepository.save(user);
-
       // Returns only safe user information
       return {
         id: savedUser.user_id,
@@ -70,31 +63,16 @@ import { UserRole } from '../user_role_enum';
     }
 
     findAll() {
-      return this.usersRepository.find({
-      where: { deleted_at: IsNull() },
-        select: {
-          user_id: true,
-          name: true,
-          last_name: true,
-          email: true,
-          created_at: true,
-        },
-      });
+      return this.userModel
+        .find({ deleted_at: null })
+        .select('user_id name last_name email created_at');
     }
 
 
     async findOne(user_id: string) {
-      const user = await this.usersRepository.findOne({
-        where: { user_id, deleted_at: IsNull() },
-        select: {
-          user_id: true,
-          name: true,
-          last_name: true,
-          email: true,
-          date_of_birth: true,
-          created_at: true,
-        },
-      });
+      const user = await this.userModel
+        .findOne({ user_id, deleted_at: null })
+        .select('user_id name last_name email date_of_birth created_at');
 
       if (!user) {
         throw new NotFoundException('User not found');
@@ -105,17 +83,9 @@ import { UserRole } from '../user_role_enum';
 
 
     async logIn(email: string, password: string) {
-      const user = await this.usersRepository.findOne({
-        where: { email: email.trim().toLowerCase(), deleted_at: IsNull() },
-        select: {
-          user_id: true,
-          name: true,
-          last_name: true,
-          email: true,
-          user_role: true,
-          hashed_password: true,
-        },
-      });
+      const user = await this.userModel
+        .findOne({ email: email.trim().toLowerCase(), deleted_at: null })
+        .select('user_id name last_name email date_of_birth user_role hashed_password');
 
       if (!user) {
         throw new NotFoundException('User not found');
@@ -143,17 +113,14 @@ import { UserRole } from '../user_role_enum';
         throw new ForbiddenException('You can only update your own profile');
       }
 
-      const user = await this.usersRepository.findOneBy({
-        user_id: id,
-        deleted_at: IsNull(),
-      });
+      const user = await this.userModel.findOne({ user_id: id, deleted_at: null });
       if (!user) {
         throw new NotFoundException('User not found');
       }
 
       if (updateUserDto.email !== undefined) {
         const email = updateUserDto.email.trim().toLowerCase();
-        const existingUser = await this.usersRepository.findOneBy({ email });
+        const existingUser = await this.userModel.findOne({ email });
         if (existingUser && existingUser.user_id !== id) {
           throw new ConflictException('Email already exists');
         }
@@ -167,7 +134,7 @@ import { UserRole } from '../user_role_enum';
         user.date_of_birth = updateUserDto.date_of_birth;
       }
 
-      await this.usersRepository.save(user);
+      await user.save();
       return this.findOne(id);
     }
 
@@ -176,16 +143,13 @@ import { UserRole } from '../user_role_enum';
         throw new ForbiddenException('You can only delete your own profile');
       }
 
-      const user = await this.usersRepository.findOneBy({
-        user_id: id,
-        deleted_at: IsNull(),
-      });
+      const user = await this.userModel.findOne({ user_id: id, deleted_at: null });
       if (!user) {
         throw new NotFoundException('User not found');
       }
 
       user.deleted_at = new Date();
-      await this.usersRepository.save(user);
+      await user.save();
       return { deleted: true, user_id: id };
     }
   }

@@ -1,41 +1,43 @@
-import { Column, Entity, PrimaryGeneratedColumn, CreateDateColumn } from 'typeorm';
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { UserRole } from '../../user_role_enum';
-@Entity()
+import { schemaOptions, uuidProp } from '../../common/mongoose';
 
+@Schema(schemaOptions({ collection: 'users', timestamps: { createdAt: 'created_at', updatedAt: false } }))
 export class User {
-    @PrimaryGeneratedColumn('uuid')
+    @Prop(uuidProp)
     user_id: string;
 
-    @Column({ type: 'varchar', length: 100 })
+    @Prop({ type: String, required: true, maxlength: 100 })
     name: string;
 
-    @Column({ type: 'varchar', length: 100 })
+    @Prop({ type: String, required: true, maxlength: 100 })
     last_name: string;
 
-    @Column({ type: 'date' })
+    @Prop({ type: String, required: true })
     date_of_birth: string;
 
-    @Column({ unique: true })
+    @Prop({ type: String, required: true, unique: true })
     email: string;
 
-    @CreateDateColumn()
     created_at: Date;
 
-    @Column({ type: 'timestamp', nullable: true })
+    @Prop({ type: Date, default: null })
     user_verified_at: Date | null;
 
-    @Column({ type: 'timestamp', nullable: true })
+    @Prop({ type: Date, default: null })
     deleted_at: Date | null;
 
-    @Column()
+    @Prop({ type: String, required: true, select: false })
     hashed_password: string;
 
-    @Column({ type: 'varchar', nullable: true })
+    @Prop({ type: String, default: null, select: false })
     verification_key: string | null;
 
-    @Column({ type: 'varchar', nullable: true })
+    @Prop({ type: String, default: null, select: false })
     reset_password_key: string | null;
 
-    @Column({ type: 'enum', enum: UserRole, default: UserRole.USER })
+    @Prop({ type: String, enum: Object.values(UserRole), default: UserRole.USER })
     user_role: UserRole;
 }
+
+export const UserSchema = SchemaFactory.createForClass(User);

@@ -1,35 +1,45 @@
-import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
-import { Brewery } from '../../breweries/entities/brewery.entity';
-import { BeerFlavor } from '../../beer-flavors/entities/beer-flavor.entity';
-import { BeerType } from '../../beer-types/entities/beer-type.entity';
-import { BarBeer } from '../../bar-beers/entities/bar-beer.entity';
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { schemaOptions, uuidProp } from '../../common/mongoose';
+import type { BeerFlavor } from '../../beer-flavors/entities/beer-flavor.entity';
+import type { Brewery } from '../../breweries/entities/brewery.entity';
+import type { BeerType } from '../../beer-types/entities/beer-type.entity';
 
-@Entity()
+@Schema(schemaOptions({ collection: 'beers' }))
 export class Beer {
-    @PrimaryGeneratedColumn("uuid")
+    @Prop(uuidProp)
     beer_id: string;
-    @Column()
+
+    @Prop({ type: String, required: true })
     beer_name: string;
-    @Column({ type: 'decimal', precision: 4, scale: 2, nullable: true })
-    beer_abv: number;
 
-    @ManyToOne(() => BeerFlavor, { nullable: false })
-    @JoinColumn({ name: 'beer_flavor_id' })
-    beer_flavor: BeerFlavor;
+    @Prop({ type: Number, default: null })
+    beer_abv: number | null;
 
+    @Prop({ type: String, required: true })
+    beer_flavor_id: string;
 
+    @Prop({ type: String, required: true })
+    brewery_id: string;
 
-    @ManyToOne(() => Brewery, { nullable: false })
-    @JoinColumn({ name: 'brewery_id' })
-    brewery: Brewery;
+    @Prop({ type: String, required: true })
+    beer_type_id: string;
 
-    @ManyToOne(() => BeerType, { nullable: false })
-    @JoinColumn({ name: 'beer_type_id' })
-    beer_type: BeerType;
-
-    @Column()
+    @Prop({ type: Boolean, required: true })
     beer_is_active: boolean;
 
-    @OneToMany(() => BarBeer, (barBeer) => barBeer.beer)
-    bar_beer: BarBeer[];
+    beer_flavor?: BeerFlavor;
+    brewery?: Brewery;
+    beer_type?: BeerType;
 }
+
+export const BeerSchema = SchemaFactory.createForClass(Beer);
+
+BeerSchema.virtual('beer_flavor', {
+    ref: 'BeerFlavor', localField: 'beer_flavor_id', foreignField: 'beer_flavor_id', justOne: true,
+});
+BeerSchema.virtual('brewery', {
+    ref: 'Brewery', localField: 'brewery_id', foreignField: 'brewery_id', justOne: true,
+});
+BeerSchema.virtual('beer_type', {
+    ref: 'BeerType', localField: 'beer_type_id', foreignField: 'beer_type_id', justOne: true,
+});

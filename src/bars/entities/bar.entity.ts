@@ -1,71 +1,55 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, JoinTable, ManyToMany, OneToMany } from 'typeorm';
-import { BarBeer } from '../../bar-beers/entities/bar-beer.entity';
-import { Atmosphere } from '../../atmospheres/entities/atmosphere.entity';
-import { Characteristic } from '../../characteristics/entities/characteristic.entity';
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { schemaOptions, uuidProp } from '../../common/mongoose';
+import type { Atmosphere } from '../../atmospheres/entities/atmosphere.entity';
+import type { Characteristic } from '../../characteristics/entities/characteristic.entity';
 
-import { User } from '../../users/entities/user.entity';
-
-@Entity()
+@Schema(schemaOptions({ collection: 'bars', timestamps: { createdAt: 'created_at', updatedAt: false } }))
 export class Bar {
-    @PrimaryGeneratedColumn('uuid')
+    @Prop(uuidProp)
     bar_id: string;
 
-    @Column({ type: 'varchar', length: 100 })
+    @Prop({ type: String, required: true, maxlength: 100 })
     bar_name: string;
 
-    @Column(
-        { type: 'varchar', length: 100 })
+    @Prop({ type: String, required: true, maxlength: 100 })
     bar_address: string;
 
-    @Column({ type: 'decimal', precision: 10, scale: 8, nullable: false })
+    @Prop({ type: Number, required: true })
     bar_latitude: number;
 
-    @Column({ type: 'decimal', precision: 11, scale: 8, nullable: false })
+    @Prop({ type: Number, required: true })
     bar_longitude: number;
 
-    // add a join to user : created by
-    @OneToMany(() => User, (user) => user.user_id)
-    @Column({ type: 'varchar', length: 100 })
+    // user_id of the creator
+    @Prop({ type: String, required: true, maxlength: 100 })
     created_by: string;
 
-    @CreateDateColumn()
     created_at: Date;
 
-    @Column({ type: 'timestamp', nullable: true })
+    @Prop({ type: Date, default: null })
     deleted_at: Date | null;
 
-    @Column({ type: 'boolean', default: false })
+    @Prop({ type: Boolean, default: false })
     is_verified: boolean;
 
-
-
-    // add a join to user : which admin verified it 
-    @Column({ type: 'timestamp', nullable: true })
+    @Prop({ type: Date, default: null })
     verified_at: Date | null;
 
-    @ManyToMany(() => Atmosphere)
-    @JoinTable({
-        name: 'bar_atmospheres',
-        joinColumn: {
-            name: 'bar_id',
-            referencedColumnName: 'bar_id',
-        },
-        inverseJoinColumn: {
-            name: 'atmosphere_id',
-            referencedColumnName: 'atmosphere_id',
-        },
+    @Prop({ type: [String], default: [] })
+    atmosphere_ids: string[];
 
-    })
-    atmospheres: Atmosphere[];
+    @Prop({ type: [String], default: [] })
+    characteristic_ids: string[];
 
-    @ManyToMany(() => Characteristic)
-    @JoinTable({
-        name: 'bar_characteristics',
-        joinColumn: { name: 'bar_id', referencedColumnName: 'bar_id' },
-        inverseJoinColumn: { name: 'characteristic_id', referencedColumnName: 'characteristic_id' },
-    })
-    characteristics: Characteristic[];
-
-    @OneToMany(() => BarBeer, (barBeer) => barBeer.bar)
-    bar_beer: BarBeer[];
+    atmospheres?: Atmosphere[];
+    characteristics?: Characteristic[];
 }
+
+export const BarSchema = SchemaFactory.createForClass(Bar);
+
+BarSchema.virtual('atmospheres', {
+    ref: 'Atmosphere', localField: 'atmosphere_ids', foreignField: 'atmosphere_id',
+});
+BarSchema.virtual('characteristics', {
+    ref: 'Characteristic', localField: 'characteristic_ids', foreignField: 'characteristic_id',
+});

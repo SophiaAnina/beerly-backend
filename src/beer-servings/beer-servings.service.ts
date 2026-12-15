@@ -1,36 +1,27 @@
 import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { CreateBeerServingDto } from './dto/create-beer-serving.dto';
 import { UpdateBeerServingDto } from './dto/update-beer-serving.dto';
 import { BeerServing } from './entities/beer-serving.entity';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 
 @Injectable()
 export class BeerServingsService {
   constructor(
-    @InjectRepository(BeerServing)
-    private readonly beerServingsRepository: Repository<BeerServing>,
+    @InjectModel(BeerServing.name)
+    private readonly beerServingModel: Model<BeerServing>,
   ) { }
   async create(createBeerServingDto: CreateBeerServingDto) {
-    const beerServing = this.beerServingsRepository.create(createBeerServingDto);
-    return await this.beerServingsRepository.save(beerServing);
+    return await this.beerServingModel.create(createBeerServingDto);
   }
-
 
   findAll() {
-    return this.beerServingsRepository.find();
+    return this.beerServingModel.find();
   }
-
 
   async findOne(id: string) {
-    const beerServing = await this.beerServingsRepository.findOne({
-      where: { beer_serving_id: id },
-    });
-    return beerServing;
+    return this.beerServingModel.findOne({ beer_serving_id: id });
   }
-
-
-
 
   update(id: string, updateBeerServingDto: UpdateBeerServingDto) {
     return `This action updates a #${id} beerServing`;

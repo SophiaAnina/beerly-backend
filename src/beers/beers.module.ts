@@ -1,15 +1,23 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { MongooseModule } from '@nestjs/mongoose';
 import { BeersService } from './beers.service';
 import { BeersController } from './beers.controller';
-import { Beer } from './entities/beer.entity';
-import { BeerFlavor } from '../beer-flavors/entities/beer-flavor.entity';
-import { Brewery } from '../breweries/entities/brewery.entity';
-import { BeerType } from '../beer-types/entities/beer-type.entity';
-import { User } from '../users/entities/user.entity';
+import { Beer, BeerSchema } from './entities/beer.entity';
+import { BeerFlavor, BeerFlavorSchema } from '../beer-flavors/entities/beer-flavor.entity';
+import { Brewery, BrewerySchema } from '../breweries/entities/brewery.entity';
+import { BeerType, BeerTypeSchema } from '../beer-types/entities/beer-type.entity';
+import { User, UserSchema } from '../users/entities/user.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Beer, BeerFlavor, Brewery, BeerType, User])],
+  imports: [
+    MongooseModule.forFeature([
+      { name: Beer.name, schema: BeerSchema },
+      { name: BeerFlavor.name, schema: BeerFlavorSchema },
+      { name: Brewery.name, schema: BrewerySchema },
+      { name: BeerType.name, schema: BeerTypeSchema },
+      { name: User.name, schema: UserSchema },
+    ]),
+  ],
   controllers: [BeersController],
   providers: [BeersService],
 })

@@ -1,39 +1,35 @@
 import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { CreateBreweryDto } from './dto/create-brewery.dto';
 import { UpdateBreweryDto } from './dto/update-brewery.dto';
-import { InjectRepository } from '@nestjs/typeorm';
 import { Brewery } from './entities/brewery.entity';
-import { Repository } from 'typeorm';
 
 @Injectable()
 export class BreweriesService {
   constructor(
-    @InjectRepository(Brewery)
-    private readonly breweriesRepository: Repository<Brewery>,
+    @InjectModel(Brewery.name)
+    private readonly breweryModel: Model<Brewery>,
   ) { }
   create(createBreweryDto: CreateBreweryDto) {
-    const brewery = this.breweriesRepository.create({
+    return this.breweryModel.create({
       brewery_name: createBreweryDto.brewery_name,
     });
-
-    return this.breweriesRepository.save(brewery);
   }
 
-
-
   findAll() {
-    return this.breweriesRepository.find();
+    return this.breweryModel.find();
   }
 
   findOne(id: string) {
-    return this.breweriesRepository.findOneBy({ brewery_id: id });
+    return this.breweryModel.findOne({ brewery_id: id });
   }
 
   update(id: string, updateBreweryDto: UpdateBreweryDto) {
-    return this.breweriesRepository.update({ brewery_id: id }, updateBreweryDto);
+    return this.breweryModel.updateOne({ brewery_id: id }, updateBreweryDto);
   }
 
   remove(id: string) {
-    return this.breweriesRepository.delete({ brewery_id: id });
+    return this.breweryModel.deleteOne({ brewery_id: id });
   }
 }

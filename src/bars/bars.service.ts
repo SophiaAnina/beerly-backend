@@ -1,8 +1,8 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { CreateBarDto } from './dto/create-bar.dto';
 import { UpdateBarDto } from './dto/update-bar.dto';
-import { In, Repository } from 'typeorm';
 import { Bar } from './entities/bar.entity';
 import { User } from '../users/entities/user.entity';
 import { Characteristic } from '../characteristics/entities/characteristic.entity';
@@ -10,79 +10,52 @@ import { Atmosphere } from '../atmospheres/entities/atmosphere.entity';
 import { UserRole } from '../user_role_enum';
 import type { AuthenticatedRequest } from '../auth/auth.guard';
 
+const BAR_FIELDS =
+  'bar_id bar_name bar_address bar_latitude bar_longitude created_by created_at atmosphere_ids characteristic_ids';
+const BAR_RELATIONS = ['atmospheres', 'characteristics'];
+
 @Injectable()
 export class BarsService {
   constructor(
-    @InjectRepository(Bar)
-    private readonly barsRepository: Repository<Bar>,
-    @InjectRepository(User)
-    private readonly usersRepository: Repository<User>,
-    @InjectRepository(Atmosphere)
-    private readonly atmosphereRepo: Repository<Atmosphere>,
-    @InjectRepository(Characteristic)
-    private readonly characteristicRepo: Repository<Characteristic>,
+    @InjectModel(Bar.name)
+    private readonly barModel: Model<Bar>,
+    @InjectModel(User.name)
+    private readonly userModel: Model<User>,
+    @InjectModel(Atmosphere.name)
+    private readonly atmosphereModel: Model<Atmosphere>,
+    @InjectModel(Characteristic.name)
+    private readonly characteristicModel: Model<Characteristic>,
   ) { }
   async create(
     createBarDto: CreateBarDto,
     actor: AuthenticatedRequest['user'],
-  ): Promise<Bar> {
+  ) {
     const isAdmin = actor.role === UserRole.ADMIN;
 
-    const bar = this.barsRepository.create({
+    return this.barModel.create({
       bar_name: createBarDto.bar_name,
       bar_address: createBarDto.bar_address,
       bar_latitude: createBarDto.bar_latitude,
       bar_longitude: createBarDto.bar_longitude,
       created_by: actor.id,
-      created_at: new Date(),
       is_verified: isAdmin,
       verified_at: isAdmin ? new Date() : null,
       deleted_at: null,
     });
-    const savedBar = await this.barsRepository.save(bar);
-    return savedBar;
-
   }
 
-
-
-  async findAll(): Promise<Bar[]> {
-    return this.barsRepository.find({
-      select: {
-        bar_id: true,
-        bar_name: true,
-        bar_address: true,
-        bar_latitude: true,
-        bar_longitude: true,
-        created_by: true,
-        created_at: true,
-      },
-      relations: { atmospheres: true, characteristics: true },
-    });
+  async findAll() {
+    return this.barModel
+      .find({ deleted_at: null })
+      .select(BAR_FIELDS)
+      .populate(BAR_RELATIONS);
   }
-
-
-
-
-
-
-
 
   async findOne(id: string) {
-    const bar = await this.barsRepository.findOne({
-      where: { bar_id: id },
-      select: {
-        bar_id: true,
-        bar_name: true,
-        bar_address: true,
-        bar_latitude: true,
-        bar_longitude: true,
-        created_by: true,
-        created_at: true,
-      },
-      relations: { atmospheres: true, characteristics: true }
-
-    });
+    const bar = await this.barModel
+      .findOne({ bar_id: id, deleted_at: null })
+      .select(BAR_FIELDS)
+      .populate(BAR_RELATIONS);
     if (!bar) {
       throw new NotFoundException(`Bar with ID ${id} not found`);
     }
@@ -94,7 +67,7 @@ export class BarsService {
     updateBarDto: UpdateBarDto,
     actor: AuthenticatedRequest['user'],
   ) {
-    const bar = await this.barsRepository.findOneBy({ bar_id: id });
+    const bar = await this.barModel.findOne({ bar_id: id, deleted_at: null });
     if (!bar) throw new NotFoundException(`Bar ${id} not found`);
 
     if (actor.role === UserRole.USER) {
@@ -102,9 +75,7 @@ export class BarsService {
         throw new ForbiddenException('You can only update your own bars');
       }
     } else {
-      const creator = await this.usersRepository.findOneBy({
-        user_id: bar.created_by,
-      });
+      const creator = await this.userModel.findOne({ user_id: bar.created_by });
       if (creator?.user_role !== UserRole.ADMIN) {
         throw new ForbiddenException('Admins cannot update user-created bars');
       }
@@ -116,31 +87,33 @@ export class BarsService {
     if (updateBarDto.bar_longitude !== undefined) bar.bar_longitude = updateBarDto.bar_longitude;
 
     if (updateBarDto.atmosphere_ids) {
-      const found = await this.atmosphereRepo.findBy({ atmosphere_id: In(updateBarDto.atmosphere_ids) });
-      if (found.length !== new Set(updateBarDto.atmosphere_ids).size)
+      const ids = [...new Set(updateBarDto.atmosphere_ids)];
+      const count = await this.atmosphereModel.countDocuments({ atmosphere_id: { $in: ids } });
+      if (count !== ids.length)
         throw new NotFoundException('One or more atmosphere_ids do not exist');
-      bar.atmospheres = found;
+      bar.atmosphere_ids = ids;
     }
     if (updateBarDto.characteristic_ids) {
-      const found = await this.characteristicRepo.findBy({ characteristic_id: In(updateBarDto.characteristic_ids) });
-      if (found.length !== new Set(updateBarDto.characteristic_ids).size)
+      const ids = [...new Set(updateBarDto.characteristic_ids)];
+      const count = await this.characteristicModel.countDocuments({ characteristic_id: { $in: ids } });
+      if (count !== ids.length)
         throw new NotFoundException('One or more characteristic_ids do not exist');
-      bar.characteristics = found;
+      bar.characteristic_ids = ids;
     }
 
-    await this.barsRepository.save(bar);
+    await bar.save();
     return this.findOne(id);
   }
 
   async remove(id: string, actor: AuthenticatedRequest['user']) {
-    const bar = await this.barsRepository.findOneBy({ bar_id: id });
+    const bar = await this.barModel.findOne({ bar_id: id, deleted_at: null });
     if (!bar) throw new NotFoundException(`Bar ${id} not found`);
     if (actor.role === UserRole.USER && bar.created_by !== actor.id) {
       throw new ForbiddenException('You can only delete your own bars');
     }
 
-    const result = await this.barsRepository.softDelete(id);
-    if (!result.affected) throw new NotFoundException(`Bar ${id} not found`);
+    bar.deleted_at = new Date();
+    await bar.save();
     return { deleted: true, bar_id: id };
   }
 }

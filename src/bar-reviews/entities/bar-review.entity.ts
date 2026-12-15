@@ -1,48 +1,51 @@
-import {
-    Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn, ManyToMany, JoinTable, Check,
-} from 'typeorm';
-import { User } from '../../users/entities/user.entity';
-import { Bar } from '../../bars/entities/bar.entity';
-import { Atmosphere } from '../../atmospheres/entities/atmosphere.entity';
-import { Characteristic } from '../../characteristics/entities/characteristic.entity';
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { schemaOptions, uuidProp } from '../../common/mongoose';
+import type { Bar } from '../../bars/entities/bar.entity';
+import type { Atmosphere } from '../../atmospheres/entities/atmosphere.entity';
+import type { Characteristic } from '../../characteristics/entities/characteristic.entity';
 
-
-@Entity()
-@Check('"bar_rating" BETWEEN 1 AND 5')
+@Schema(schemaOptions({
+    collection: 'bar_reviews',
+    timestamps: { createdAt: 'bar_review_created', updatedAt: false },
+}))
 export class BarReview {
-    @PrimaryGeneratedColumn('uuid')
+    @Prop(uuidProp)
     bar_review_id: string;
 
-    @ManyToOne(() => User, { nullable: false })
-    @JoinColumn({ name: 'user_id' })
-    user: User;
+    // Hidden from responses; select it explicitly for ownership checks.
+    @Prop({ type: String, required: true, select: false })
+    user_id: string;
 
-    @ManyToOne(() => Bar, { nullable: false })
-    @JoinColumn({ name: 'bar_id' })
-    bar: Bar;
+    @Prop({ type: String, required: true })
+    bar_id: string;
 
-    @Column({ type: 'smallint' })
+    @Prop({ type: Number, required: true, min: 1, max: 5 })
     bar_rating: number;
 
-    @Column({ type: 'varchar', length: 200, nullable: true })
+    @Prop({ type: String, default: null, maxlength: 200 })
     bar_comment: string | null;
 
-    @ManyToMany(() => Atmosphere)
-    @JoinTable({
-        name: 'bar_review_atmospheres',
-        joinColumn: { name: 'bar_review_id', referencedColumnName: 'bar_review_id' },
-        inverseJoinColumn: { name: 'atmosphere_id', referencedColumnName: 'atmosphere_id' },
-    })
-    atmospheres: Atmosphere[];
+    @Prop({ type: [String], default: [] })
+    atmosphere_ids: string[];
 
-    @ManyToMany(() => Characteristic)
-    @JoinTable({
-        name: 'bar_review_characteristics',
-        joinColumn: { name: 'bar_review_id', referencedColumnName: 'bar_review_id' },
-        inverseJoinColumn: { name: 'characteristic_id', referencedColumnName: 'characteristic_id' },
-    })
-    characteristics: Characteristic[];
+    @Prop({ type: [String], default: [] })
+    characteristic_ids: string[];
 
-    @CreateDateColumn()
     bar_review_created: Date;
+
+    bar?: Bar;
+    atmospheres?: Atmosphere[];
+    characteristics?: Characteristic[];
 }
+
+export const BarReviewSchema = SchemaFactory.createForClass(BarReview);
+
+BarReviewSchema.virtual('bar', {
+    ref: 'Bar', localField: 'bar_id', foreignField: 'bar_id', justOne: true,
+});
+BarReviewSchema.virtual('atmospheres', {
+    ref: 'Atmosphere', localField: 'atmosphere_ids', foreignField: 'atmosphere_id',
+});
+BarReviewSchema.virtual('characteristics', {
+    ref: 'Characteristic', localField: 'characteristic_ids', foreignField: 'characteristic_id',
+});

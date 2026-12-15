@@ -1,39 +1,43 @@
-import {
-    Entity, PrimaryGeneratedColumn, Column, CreateDateColumn,
-    ManyToOne, JoinColumn, ManyToMany, JoinTable, Check,
-} from 'typeorm';
-import { User } from '../../users/entities/user.entity';
-import { BarBeer } from '../../bar-beers/entities/bar-beer.entity';
-import { BeerFlavor } from '../../beer-flavors/entities/beer-flavor.entity';
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { schemaOptions, uuidProp } from '../../common/mongoose';
+import type { BarBeer } from '../../bar-beers/entities/bar-beer.entity';
+import type { BeerFlavor } from '../../beer-flavors/entities/beer-flavor.entity';
 
-@Entity('beer_reviews')
-@Check('"beer_rating" BETWEEN 1 AND 5')
+@Schema(schemaOptions({
+    collection: 'beer_reviews',
+    timestamps: { createdAt: 'beer_review_created', updatedAt: false },
+}))
 export class BeerReview {
-    @PrimaryGeneratedColumn('uuid')
+    @Prop(uuidProp)
     beer_review_id: string;
 
-    @ManyToOne(() => User, { nullable: false })
-    @JoinColumn({ name: 'user_id' })
-    user: User;
+    // Hidden from responses; select it explicitly for ownership checks.
+    @Prop({ type: String, required: true, select: false })
+    user_id: string;
 
-    @ManyToOne(() => BarBeer, { nullable: false })
-    @JoinColumn({ name: 'bar_beer_id' })
-    bar_beer: BarBeer;
+    @Prop({ type: String, required: true })
+    bar_beer_id: string;
 
-    @Column({ type: 'smallint' })
+    @Prop({ type: Number, required: true, min: 1, max: 5 })
     beer_rating: number;
 
-    @Column({ type: 'varchar', length: 200, nullable: true })
+    @Prop({ type: String, default: null, maxlength: 200 })
     beer_comment: string | null;
 
-    @ManyToMany(() => BeerFlavor)
-    @JoinTable({
-        name: 'beer_review_flavors',
-        joinColumn: { name: 'beer_review_id', referencedColumnName: 'beer_review_id' },
-        inverseJoinColumn: { name: 'beer_flavor_id', referencedColumnName: 'beer_flavor_id' },
-    })
-    beer_flavors: BeerFlavor[];
+    @Prop({ type: [String], default: [] })
+    beer_flavor_ids: string[];
 
-    @CreateDateColumn()
     beer_review_created: Date;
+
+    bar_beer?: BarBeer;
+    beer_flavors?: BeerFlavor[];
 }
+
+export const BeerReviewSchema = SchemaFactory.createForClass(BeerReview);
+
+BeerReviewSchema.virtual('bar_beer', {
+    ref: 'BarBeer', localField: 'bar_beer_id', foreignField: 'bar_beer_id', justOne: true,
+});
+BeerReviewSchema.virtual('beer_flavors', {
+    ref: 'BeerFlavor', localField: 'beer_flavor_ids', foreignField: 'beer_flavor_id',
+});

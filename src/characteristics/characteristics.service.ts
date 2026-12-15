@@ -1,34 +1,28 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { CreateCharacteristicDto } from './dto/create-characteristic.dto';
 import { UpdateCharacteristicDto } from './dto/update-characteristic.dto';
 import { Characteristic } from './entities/characteristic.entity';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 
 @Injectable()
 export class CharacteristicsService {
   constructor(
-    @InjectRepository(Characteristic)
-    private readonly characteristicsRepository: Repository<Characteristic>,
+    @InjectModel(Characteristic.name)
+    private readonly characteristicModel: Model<Characteristic>,
   ) { }
   async create(createCharacteristicDto: CreateCharacteristicDto) {
-    const characteristic = this.characteristicsRepository.create({
+    return await this.characteristicModel.create({
       characteristic_name: createCharacteristicDto.characteristic_name,
     });
-
-    return await this.characteristicsRepository.save(characteristic);
   }
 
-
   findAll() {
-    return this.characteristicsRepository.find();
+    return this.characteristicModel.find();
   }
 
   async findOne(id: string) {
-    const characteristic = await this.characteristicsRepository.findOne({
-      where: { characteristic_id: id },
-    });
-    return characteristic;
+    return this.characteristicModel.findOne({ characteristic_id: id });
   }
 
   update(id: string, updateCharacteristicDto: UpdateCharacteristicDto) {

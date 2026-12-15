@@ -1,12 +1,17 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { MongooseModule } from '@nestjs/mongoose';
 import { AtmospheresService } from './atmospheres.service';
 import { AtmospheresController } from './atmospheres.controller';
-import { Atmosphere } from './entities/atmosphere.entity';
-import { User } from '../users/entities/user.entity';
+import { Atmosphere, AtmosphereSchema } from './entities/atmosphere.entity';
+import { User, UserSchema } from '../users/entities/user.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Atmosphere, User])],
+  imports: [
+    MongooseModule.forFeature([
+      { name: Atmosphere.name, schema: AtmosphereSchema },
+      { name: User.name, schema: UserSchema },
+    ]),
+  ],
   controllers: [AtmospheresController],
   providers: [AtmospheresService],
 })
