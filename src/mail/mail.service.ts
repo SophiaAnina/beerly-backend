@@ -1,60 +1,50 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createTransport, Transporter } from 'nodemailer';
+import * as nodemailer from 'nodemailer';
+
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 @Injectable()
 export class MailService {
-  private readonly logger = new Logger(MailService.name);
-  private readonly transporter: Transporter | null;
-  private readonly from: string;
+  constructor(private readonly configService: ConfigService) { }
 
-  constructor(private readonly configService: ConfigService) {
-    const host = this.configService.get<string>('SMTP_HOST');
-    const port = Number(this.configService.get<string>('SMTP_PORT')) || 587;
-    const user = this.configService.get<string>('SMTP_USER');
-    const pass = this.configService.get<string>('SMTP_PASS');
-
-    this.from = this.configService.get<string>('MAIL_FROM') || 'Beerly <no-reply@beerly.local>';
-    this.transporter = host
-      ? createTransport({
-          host,
-          port,
-          secure: port === 465,
-          connectionTimeout: 10_000,
-          greetingTimeout: 10_000,
-          socketTimeout: 15_000,
-          auth: user && pass ? { user, pass } : undefined,
-        })
-      : null;
-
-    if (!this.transporter) {
-      this.logger.warn('SMTP_HOST is not set: emails will be logged instead of sent');
-    }
+  private createTransport() {
+    return nodemailer.createTransport({
+      host: this.configService.get<string>('SMTP_HOST') || 'smtp.gmail.com',
+      port: Number(this.configService.get<string>('SMTP_PORT') || 587),
+      secure: false,
+      requireTLS: true, // upgrade the connection with STARTTLS
+      auth: {
+        user: this.configService.getOrThrow<string>('SMTP_USER'),
+        pass: this.configService.getOrThrow<string>('SMTP_PASS'),
+      },
+    });
   }
 
-  async sendVerificationEmail(to: string, name: string, link: string) {
-    const subject = 'Verify your Beerly email';
-    const text = `Hi ${name},\n\nPlease verify your email by opening this link (valid for 15 minutes):\n${link}\n`;
-    const html = `<p>Hi ${escapeHtml(name)},</p><p>Please verify your email by clicking the link below (valid for 15 minutes):</p><p><a href="${escapeHtml(link)}">Verify my email</a></p>`;
+  async sendVerificationEmail(to: string, name: string, token: string) {
+    const appUrl = this.configService.get<string>('APP_URL', 'http://localhost:3000');
+    const link = `${appUrl}/users/verify-email?token=${encodeURIComponent(token)}`;
 
-    if (!this.transporter) {
-      this.logger.log(`Verification link for ${to}: ${link}`);
-      return;
-    }
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto;">
+        <h2>Welcome to Beerly, ${escapeHtml(name)}!</h2>
+        <p>Please confirm your email address to activate your account.</p>
+        <p>
+          <a href="${link}"
+             style="display: inline-block; padding: 12px 24px; background: #f5a623; color: #fff; text-decoration: none; border-radius: 4px;">
+            Verify email
+          </a>
+        </p>
+        <p>Or copy this link into your browser:<br><a href="${link}">${link}</a></p>
+        <p>This link expires in 24 hours. If you didn't sign up, you can ignore this email.</p>
+      </div>`;
 
-    try {
-      await this.transporter.sendMail({ from: this.from, to, subject, text, html });
-    } catch (error) {
-      // The user can request a new link via resend-verification
-      this.logger.error(`Failed to send verification email to ${to}`, error instanceof Error ? error.stack : String(error));
-    }
+    await this.createTransport().sendMail({
+      from: this.configService.get<string>('MAIL_FROM') || this.configService.getOrThrow<string>('SMTP_USER'),
+      to,
+      subject: 'Verify your Beerly email',
+      html,
+    });
   }
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }

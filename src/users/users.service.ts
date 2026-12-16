@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   NotFoundException,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
@@ -17,13 +18,10 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { UserRole } from '../user_role_enum';
 import { MailService } from '../mail/mail.service';
+import { createHash } from 'crypto';
 
-interface VerificationTokenPayload {
-  email: string;
-  sub: string;
-  iat?: number;
-  exp?: number;
-}
+
+
 
 @Injectable()
   export class UsersService {
@@ -35,60 +33,65 @@ interface VerificationTokenPayload {
       private readonly mailService: MailService,
     ) { }
 
+    private readonly logger = new Logger(UsersService.name);
+
     // Derived secret so a verification token can never be used as an access token
     private get verificationSecret(): string {
       return `${this.configService.getOrThrow<string>('JWT_SECRET')}:email-verification`;
     }
 
-    private async sendVerificationEmail(user: User) {
-      const token = await this.jwtService.signAsync(
-        { email: user.email, sub: user.user_id },
-        { secret: this.verificationSecret, expiresIn: '15m' },
-      );
+    private hashToken(token: string): string {
+      return createHash('sha256').update(token).digest('hex');
+    }
 
-      user.verification_key = token;
+    // Creates a single-use verification token (only its hash is stored) and emails the link
+    private async sendVerificationLink(user: User): Promise<boolean> {
+      const token = await this.jwtService.signAsync(
+        { sub: user.user_id, purpose: 'email-verification' },
+        { secret: this.verificationSecret, expiresIn: '24h' },
+      );
+      user.verification_key = this.hashToken(token);
       await this.usersRepository.save(user);
 
-      const baseUrl = this.configService.get<string>('APP_URL') || 'http://localhost:3000';
-      await this.mailService.sendVerificationEmail(
-        user.email,
-        user.name,
-        `${baseUrl}/users/verify-email?token=${encodeURIComponent(token)}`,
-      );
+      try {
+        await this.mailService.sendVerificationEmail(user.email, user.name, token);
+        return true;
+      } catch (error) {
+        this.logger.error(`Failed to send verification email to user ${user.user_id}`, error instanceof Error ? error.stack : String(error));
+        return false;
+      }
     }
 
     async verifyEmail(token: string) {
-      let payload: VerificationTokenPayload;
+      let payload: { sub: string; purpose?: string };
       try {
-        payload = await this.jwtService.verifyAsync<VerificationTokenPayload>(token, {
-          secret: this.verificationSecret,
-        });
-      } catch (error) {
-        if (error instanceof Error && error.name === 'TokenExpiredError') {
-          throw new BadRequestException('Verification link has expired. Request a new one from the login screen.');
-        }
-        throw new BadRequestException('Invalid verification link');
+        payload = await this.jwtService.verifyAsync(token, { secret: this.verificationSecret });
+      } catch {
+        throw new BadRequestException('Invalid or expired verification token');
       }
 
       const user = await this.usersRepository.findOneBy({
         user_id: payload.sub,
         deleted_at: IsNull(),
       });
-      if (!user) {
-        throw new NotFoundException('User not found');
+
+      if (!user || payload.purpose !== 'email-verification') {
+        throw new BadRequestException('Invalid or expired verification token');
       }
+
       if (user.user_verified_at) {
-        throw new BadRequestException('Email already verified');
+        return { message: 'Email already verified' };
       }
-      if (user.verification_key !== token || user.email !== payload.email) {
-        throw new BadRequestException('This link was replaced by a newer one. Use the latest verification email.');
+
+      if (user.verification_key !== this.hashToken(token)) {
+        throw new BadRequestException('Invalid or expired verification token');
       }
 
       user.user_verified_at = new Date();
       user.verification_key = null;
       await this.usersRepository.save(user);
 
-      return { message: 'Email verified successfully' };
+      return { message: 'Email verified successfully. You can now log in.' };
     }
 
     async resendVerification(rawEmail: string) {
@@ -99,7 +102,7 @@ interface VerificationTokenPayload {
 
       // Same response whether or not the account exists, to avoid email enumeration
       if (user && !user.user_verified_at) {
-        await this.sendVerificationEmail(user);
+        await this.sendVerificationLink(user);
       }
       return { message: 'If the account exists and is unverified, a new verification link was sent' };
     }
@@ -141,7 +144,7 @@ interface VerificationTokenPayload {
       // Saves the user to PostgreSQL
       const savedUser = await this.usersRepository.save(user);
 
-      await this.sendVerificationEmail(savedUser);
+      const emailSent = await this.sendVerificationLink(savedUser);
 
       // Returns only safe user information
       return {
@@ -149,7 +152,9 @@ interface VerificationTokenPayload {
         name: savedUser.name,
         last_name: savedUser.last_name,
         email: savedUser.email,
-        message: 'Please check your email for the verification link',
+        message: emailSent
+          ? 'Please check your email for the verification link'
+          : 'Account created, but the verification email could not be sent. Please request a new verification link.',
       };
     }
 
