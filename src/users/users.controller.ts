@@ -56,6 +56,15 @@ export class UsersController {
 
 
   @UseGuards(AuthGuard)
+  @Patch('me')
+  updateMe(
+    @Body() updateUserDto: UpdateUserDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.usersService.update(req.user.id, updateUserDto, req.user.id);
+  }
+
+  @UseGuards(AuthGuard)
   @Patch(':id')
   update(
     @Param('id', ParseUUIDPipe) id: string,
