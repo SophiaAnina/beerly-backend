@@ -24,8 +24,7 @@ export class CreateBarReviewDto {
     @IsUUID()
     characteristic_ids: string[];
 
-    @IsDate()
-    bar_review_created: Date;
+
 
 
 
