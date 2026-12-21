@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import * as nodemailer from 'nodemailer';
 
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -9,17 +8,25 @@ const escapeHtml = (value: string) =>
 export class MailService {
   constructor(private readonly configService: ConfigService) { }
 
-  private createTransport() {
-    return nodemailer.createTransport({
-      host: this.configService.get<string>('SMTP_HOST') || 'smtp.gmail.com',
-      port: Number(this.configService.get<string>('SMTP_PORT') || 587),
-      secure: false,
-      requireTLS: true, // upgrade the connection with STARTTLS
-      auth: {
-        user: this.configService.getOrThrow<string>('SMTP_USER'),
-        pass: this.configService.getOrThrow<string>('SMTP_PASS'),
+  private async send(to: string, subject: string, html: string) {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.configService.getOrThrow<string>('RESEND_API_KEY')}`,
+        'Content-Type': 'application/json',
       },
+      body: JSON.stringify({
+        from: this.configService.get<string>('MAIL_FROM') || 'Beerly <onboarding@resend.dev>',
+        to: [to],
+        subject,
+        html,
+      }),
+      signal: AbortSignal.timeout(15000),
     });
+
+    if (!response.ok) {
+      throw new Error(`Resend API error ${response.status}: ${await response.text()}`);
+    }
   }
 
   async sendVerificationEmail(to: string, name: string, token: string) {
@@ -40,12 +47,7 @@ export class MailService {
         <p>This link expires in 24 hours. If you didn't sign up, you can ignore this email.</p>
       </div>`;
 
-    await this.createTransport().sendMail({
-      from: this.configService.get<string>('MAIL_FROM') || this.configService.getOrThrow<string>('SMTP_USER'),
-      to,
-      subject: 'Verify your Beerly email',
-      html,
-    });
+    await this.send(to, 'Verify your Beerly email', html);
   }
 
   async sendPasswordResetEmail(to: string, name: string, token: string) {
