@@ -68,11 +68,6 @@ export class MailService {
         <p>This link expires in 1 hour. If you didn't request this, you can ignore this email.</p>
       </div>`;
 
-    await this.createTransport().sendMail({
-      from: this.configService.get<string>('MAIL_FROM') || this.configService.getOrThrow<string>('SMTP_USER'),
-      to,
-      subject: 'Reset your Beerly password',
-      html,
-    });
+    await this.send(to, 'Reset your Beerly password', html);
   }
 }
