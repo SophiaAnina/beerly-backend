@@ -23,10 +23,7 @@ services:
     environment:
       JWT_SECRET: ${JWT_SECRET}
       APP_URL: ${APP_URL}
-      SMTP_HOST: ${SMTP_HOST}
-      SMTP_PORT: ${SMTP_PORT}
-      SMTP_USER: ${SMTP_USER}
-      SMTP_PASS: ${SMTP_PASS}
+      RESEND_API_KEY: ${RESEND_API_KEY}
       MAIL_FROM: ${MAIL_FROM}
       DB_HOST: db
       DB_PORT: 5432
