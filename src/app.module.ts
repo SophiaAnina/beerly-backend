@@ -22,6 +22,7 @@ import { BarBeersModule } from './bar-beers/bar-beers.module';
 import { BarReviewsModule } from './bar-reviews/bar-reviews.module';
 import { BeerReviewsModule } from './beer-reviews/beer-reviews.module';
 import { AuthModule } from './auth/auth.module';
+import { ForgotPasswordModule } from './forgot-password/forgot-password.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { AuthModule } from './auth/auth.module';
     BarBeersModule,
     BarReviewsModule,
     BeerReviewsModule,
+    ForgotPasswordModule,
   ],
   controllers: [AppController],
   providers: [AppService],
