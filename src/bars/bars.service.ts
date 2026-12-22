@@ -7,8 +7,12 @@ import { Bar } from './entities/bar.entity';
 import { User } from '../users/entities/user.entity';
 import { Characteristic } from '../characteristics/entities/characteristic.entity';
 import { Atmosphere } from '../atmospheres/entities/atmosphere.entity';
+import { Beer } from '../beers/entities/beer.entity';
+import { BeerServing } from '../beer-servings/entities/beer-serving.entity';
 import { UserRole } from '../user_role_enum';
 import type { AuthenticatedRequest } from '../auth/auth.guard';
+import { BarBeer } from '../bar-beers/entities/bar-beer.entity';
+
 
 @Injectable()
 export class BarsService {
@@ -21,6 +25,7 @@ export class BarsService {
     private readonly atmosphereRepo: Repository<Atmosphere>,
     @InjectRepository(Characteristic)
     private readonly characteristicRepo: Repository<Characteristic>,
+
   ) { }
   async create(
     createBarDto: CreateBarDto,
@@ -28,19 +33,71 @@ export class BarsService {
   ): Promise<Bar> {
     const isAdmin = actor.role === UserRole.ADMIN;
 
-    const bar = this.barsRepository.create({
-      bar_name: createBarDto.bar_name,
-      bar_address: createBarDto.bar_address,
-      bar_latitude: createBarDto.bar_latitude,
-      bar_longitude: createBarDto.bar_longitude,
-      created_by: actor.id,
-      created_at: new Date(),
-      is_verified: isAdmin,
-      verified_at: isAdmin ? new Date() : null,
-      deleted_at: null,
+    return this.barsRepository.manager.transaction(async (manager) => {
+      const bars = manager.getRepository(Bar);
+      const barBeers = manager.getRepository(BarBeer);
+      const beers = manager.getRepository(Beer);
+      const servings = manager.getRepository(BeerServing);
+
+      const savedBar = await bars.save(
+        bars.create({
+          bar_name: createBarDto.bar_name,
+          bar_address: createBarDto.bar_address,
+          bar_latitude: createBarDto.bar_latitude,
+          bar_longitude: createBarDto.bar_longitude,
+          created_by: actor.id,
+          created_at: new Date(),
+          is_verified: isAdmin,
+          verified_at: isAdmin ? new Date() : null,
+          deleted_at: null,
+        }),
+      );
+      const savedOfferings: BarBeer[] = [];
+      for (const offering of createBarDto.bar_beers ?? []) {
+        const beer = await beers.findOneBy({ beer_id: offering.beer_id });
+        if (!beer) {
+          throw new NotFoundException(`Beer ${offering.beer_id} not found`);
+        }
+        const serving = await servings.findOneBy({
+          beer_serving_id: offering.beer_serving_id,
+        });
+        if (!serving) {
+          throw new NotFoundException(`Serving ${offering.beer_serving_id} not found `,);
+
+
+        }
+        savedOfferings.push(
+          await barBeers.save(
+            barBeers.create({
+              bar: savedBar,
+              beer,
+              beer_serving: serving,
+              bar_beer_size: offering.bar_beer_size,
+              bar_beer_price: offering.bar_beer_price,
+              bar_beer_is_active: true,
+            }),
+          ),
+        );
+      }
+      return { ...savedBar, bar_beer: savedOfferings };
+
     });
-    const savedBar = await this.barsRepository.save(bar);
-    return savedBar;
+
+
+
+    //   const bar = this.barsRepository.create({
+    //     bar_name: createBarDto.bar_name,
+    //     bar_address: createBarDto.bar_address,
+    //     bar_latitude: createBarDto.bar_latitude,
+    //     bar_longitude: createBarDto.bar_longitude,
+    //     created_by: actor.id,
+    //     created_at: new Date(),
+    //     is_verified: isAdmin,
+    //     verified_at: isAdmin ? new Date() : null,
+    //     deleted_at: null,
+    //   });
+    //   const savedBar = await this.barsRepository.save(bar);
+    //   return savedBar;
 
   }
 
