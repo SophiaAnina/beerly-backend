@@ -12,7 +12,7 @@ export class BeerReviewsController {
   @UseGuards(AuthGuard)
   @Post()
   create(@Body() createBeerReviewDto: CreateBeerReviewDto, @Req() req: AuthenticatedRequest) {
-    return this.beerReviewsService.create(createBeerReviewDto, req.user.id);
+    return this.beerReviewsService.create(createBeerReviewDto, req.user);
   }
 
   @Get()
