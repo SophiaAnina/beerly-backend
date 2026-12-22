@@ -61,13 +61,16 @@ export class ForgotPasswordService {
     return { message: 'If the account exists, a password reset link was sent' };
   }
 
-  async resetPassword(token: string, newPassword: string) {
-    let payload: { sub: string; purpose?: string };
+  async verifyResetToken(token: string): Promise<{ sub: string; purpose?: string }> {
     try {
-      payload = await this.jwtService.verifyAsync(token, { secret: this.resetSecret });
+      return await this.jwtService.verifyAsync(token, { secret: this.resetSecret });
     } catch {
       throw new BadRequestException(INVALID_TOKEN_MESSAGE);
     }
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    const payload = await this.verifyResetToken(token);
 
     const user = await this.usersRepository.findOneBy({
       user_id: payload.sub,
