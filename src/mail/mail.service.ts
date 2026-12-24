@@ -30,7 +30,7 @@ export class MailService {
   }
 
   async sendVerificationEmail(to: string, name: string, token: string) {
-    const appUrl = this.configService.get<string>('APP_URL', 'http://localhost:3000');
+    const appUrl = this.configService.getOrThrow<string>('APP_URL');
     const link = `${appUrl}/users/verify-email?token=${encodeURIComponent(token)}`;
 
     const html = `
@@ -51,7 +51,7 @@ export class MailService {
   }
 
   async sendPasswordResetEmail(to: string, name: string, token: string) {
-    const appUrl = this.configService.get<string>('APP_URL', 'http://localhost:3000');
+    const appUrl = this.configService.getOrThrow<string>('APP_URL');
     const resetUrl = this.configService.get<string>('RESET_PASSWORD_URL') || `${appUrl}/reset-password`;
     const link = `${resetUrl}?token=${encodeURIComponent(token)}`;
 
