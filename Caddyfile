@@ -1,3 +1,3 @@
-beerly.com {
+beerly-student.app {
 	reverse_proxy api:3000
 }
