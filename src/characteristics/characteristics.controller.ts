@@ -24,6 +24,7 @@ export class CharacteristicsController {
     return this.characteristicsService.findOne(id);
   }
 
+  // web-route update
   @AdminOnly()
   @Patch(':id')
   update(@Param('id', ParseUUIDPipe) id: string, @Body() updateCharacteristicDto: UpdateCharacteristicDto) {

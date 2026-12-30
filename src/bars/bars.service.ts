@@ -2,7 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { InjectRepository } from '@nestjs/typeorm';
 import { CreateBarDto } from './dto/create-bar.dto';
 import { UpdateBarDto } from './dto/update-bar.dto';
-import { In, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import { Bar } from './entities/bar.entity';
 import { User } from '../users/entities/user.entity';
 import { Characteristic } from '../characteristics/entities/characteristic.entity';
@@ -105,6 +105,7 @@ export class BarsService {
 
   async findAll(): Promise<Bar[]> {
     return this.barsRepository.find({
+      where: { deleted_at: IsNull() },
       select: {
         bar_id: true,
         bar_name: true,
@@ -118,16 +119,33 @@ export class BarsService {
     });
   }
 
+  async findAdminManageable(): Promise<Bar[]> {
+    const bars = await this.barsRepository.find({
+      where: { deleted_at: IsNull() },
+      select: {
+        bar_id: true,
+        bar_name: true,
+        bar_address: true,
+        bar_latitude: true,
+        bar_longitude: true,
+        created_by: true,
+        created_at: true,
+      },
+      relations: { atmospheres: true, characteristics: true },
+    });
+    if (!bars.length) return [];
 
-
-
-
-
-
+    const adminCreators = await this.usersRepository.find({
+      where: { user_id: In([...new Set(bars.map((bar) => bar.created_by))]), user_role: UserRole.ADMIN },
+      select: { user_id: true },
+    });
+    const adminCreatorIds = new Set(adminCreators.map((user) => user.user_id));
+    return bars.filter((bar) => adminCreatorIds.has(bar.created_by));
+  }
 
   async findOne(id: string) {
     const bar = await this.barsRepository.findOne({
-      where: { bar_id: id },
+      where: { bar_id: id, deleted_at: IsNull() },
       select: {
         bar_id: true,
         bar_name: true,
@@ -151,7 +169,7 @@ export class BarsService {
     updateBarDto: UpdateBarDto,
     actor: AuthenticatedRequest['user'],
   ) {
-    const bar = await this.barsRepository.findOneBy({ bar_id: id });
+    const bar = await this.barsRepository.findOneBy({ bar_id: id, deleted_at: IsNull() });
     if (!bar) throw new NotFoundException(`Bar ${id} not found`);
 
     if (actor.role === UserRole.USER) {
@@ -190,10 +208,18 @@ export class BarsService {
   }
 
   async remove(id: string, actor: AuthenticatedRequest['user']) {
-    const bar = await this.barsRepository.findOneBy({ bar_id: id });
+    const bar = await this.barsRepository.findOneBy({ bar_id: id, deleted_at: IsNull() });
     if (!bar) throw new NotFoundException(`Bar ${id} not found`);
-    if (actor.role === UserRole.USER && bar.created_by !== actor.id) {
-      throw new ForbiddenException('You can only delete your own bars');
+
+    if (actor.role === UserRole.USER) {
+      if (bar.created_by !== actor.id) {
+        throw new ForbiddenException('You can only delete your own bars');
+      }
+    } else {
+      const creator = await this.usersRepository.findOneBy({ user_id: bar.created_by });
+      if (creator?.user_role !== UserRole.ADMIN) {
+        throw new ForbiddenException('Admins cannot delete user-created bars');
+      }
     }
 
     const result = await this.barsRepository.softDelete(id);

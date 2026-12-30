@@ -1,15 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateBeerFlavorDto } from './dto/create-beer-flavor.dto';
 import { UpdateBeerFlavorDto } from './dto/update-beer-flavor.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BeerFlavor } from './entities/beer-flavor.entity';
 import { Repository } from 'typeorm';
+import { Beer } from '../beers/entities/beer.entity';
 
 @Injectable()
 export class BeerFlavorsService {
   constructor(
     @InjectRepository(BeerFlavor)
     private readonly beerFlavorsRepository: Repository<BeerFlavor>,
+    @InjectRepository(Beer)
+    private readonly beersRepository: Repository<Beer>,
   ) { }
   async create(createBeerFlavorDto: CreateBeerFlavorDto) {
     const beerFlavor = this.beerFlavorsRepository.create({
@@ -30,11 +33,22 @@ export class BeerFlavorsService {
     });
     return beerFlavor;
   }
-  update(id: string, updateBeerFlavorDto: UpdateBeerFlavorDto) {
-    return `This action updates a #${id} beerFlavor`;
+  async update(id: string, updateBeerFlavorDto: UpdateBeerFlavorDto) {
+    const flavor = await this.beerFlavorsRepository.findOneBy({ beer_flavor_id: id });
+    if (!flavor) throw new NotFoundException(`Beer flavor with ID ${id} not found`);
+
+    Object.assign(flavor, updateBeerFlavorDto);
+    return this.beerFlavorsRepository.save(flavor);
   }
 
-  remove(id: string) {
-    return `This action removes a #${id} beerFlavor`;
+  async remove(id: string) {
+    const flavor = await this.beerFlavorsRepository.findOneBy({ beer_flavor_id: id });
+    if (!flavor) throw new NotFoundException(`Beer flavor with ID ${id} not found`);
+
+    const beers = await this.beersRepository.countBy({ beer_flavor: { beer_flavor_id: id } });
+    if (beers) throw new ConflictException('This flavor is assigned to beers and cannot be deleted');
+
+    await this.beerFlavorsRepository.remove(flavor);
+    return { deleted: true, beer_flavor_id: id };
   }
 }

@@ -6,6 +6,7 @@ import { UpdateAtmosphereDto } from './dto/update-atmosphere.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Atmosphere } from './entities/atmosphere.entity';
+import { Bar } from '../bars/entities/bar.entity';
 
 @Injectable()
 export class AtmospheresService {
@@ -13,6 +14,8 @@ export class AtmospheresService {
   constructor(
     @InjectRepository(Atmosphere)
     private readonly atmospheresRepository: Repository<Atmosphere>,
+    @InjectRepository(Bar)
+    private readonly barsRepository: Repository<Bar>,
   ) { }
 
   async create(createAtmosphereDto: CreateAtmosphereDto): Promise<Atmosphere> {
@@ -26,7 +29,7 @@ export class AtmospheresService {
       throw new ConflictException('Atmosphere already exists');
     }
 
-    const atmosphere = await this.atmospheresRepository.create(createAtmosphereDto);
+    const atmosphere = this.atmospheresRepository.create(createAtmosphereDto);
 
     return this.atmospheresRepository.save(atmosphere);
   }
@@ -52,17 +55,21 @@ export class AtmospheresService {
 
 
 
-  update(id: string, updateAtmosphereDto: UpdateAtmosphereDto) {
-    return `This action updates a #${id} atmosphere`;
+  async update(id: string, updateAtmosphereDto: UpdateAtmosphereDto) {
+    const atmosphere = await this.findOne(id);
+    Object.assign(atmosphere, updateAtmosphereDto);
+    return this.atmospheresRepository.save(atmosphere);
   }
 
-  remove(id: string) {
-    return `This action returns a #${id} atmosphere`;
+  async remove(id: string) {
+    const atmosphere = await this.findOne(id);
+    const bars = await this.barsRepository
+      .createQueryBuilder('bar')
+      .innerJoin('bar.atmospheres', 'atmosphere', 'atmosphere.atmosphere_id = :id', { id })
+      .getCount();
+    if (bars) throw new ConflictException('This atmosphere is assigned to bars and cannot be deleted');
+
+    await this.atmospheresRepository.remove(atmosphere);
+    return { deleted: true, atmosphere_id: id };
   }
-
-
-
-
-
-
 }
