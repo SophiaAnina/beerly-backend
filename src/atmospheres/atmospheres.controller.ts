@@ -24,11 +24,13 @@ export class AtmospheresController {
     return this.atmospheresService.findOne(id);
   }
 
+  // web-route update patch and delete
   @AdminOnly()
   @Patch(':id')
   update(@Param('id', ParseUUIDPipe) id: string, @Body() updateAtmosphereDto: UpdateAtmosphereDto) {
     return this.atmospheresService.update(id, updateAtmosphereDto);
   }
+
 
   @AdminOnly()
   @Delete(':id')

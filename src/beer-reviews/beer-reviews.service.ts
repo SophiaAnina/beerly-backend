@@ -21,6 +21,38 @@ export class BeerReviewsService {
     @InjectRepository(BeerFlavor) private beerFlavorRepo: Repository<BeerFlavor>
   ) { }
 
+  // This route now allows users to add a new beer to a bar(bar_beer) with a review. 
+  // A review needs to be attached to a beer being offered at a bar—a BarBeer. You can either:
+  // Refer to an offering that already exists, using bar_beer_id, or
+  // Provide new_bar_beer details so the service can find or create the offering first.
+  //  the service creates the review, connects any selected flavors, saves it, and returns it.
+  // Request → choose existing or new bar offering
+  // → validate related records
+  // → create and save review (and flavors)
+  // → return saved review with related data
+
+  //  Two input options : 
+  //  The user creates a review for existing bar_beer(the bar has the beer already)
+  // {
+  //   "bar_beer_id": "an-existing-bar-beer-uuid",
+  //   "beer_rating": 4,
+  //   "beer_comment": "Crisp and refreshing",
+  //   "beer_flavor_ids": ["a-flavor-uuid"]
+  // }
+  // The bar does not have the bar_beer(the beer is not the bar_beer db with the existing bar id)
+  // {
+  //   "new_bar_beer": {
+  //     "bar_id": "a-bar-uuid",
+  //     "beer_id": "a-beer-uuid",
+  //     "beer_serving_id": "a-serving-uuid",
+  //     "bar_beer_size": 40,
+  //     "bar_beer_price": 65
+  //   },
+  //   "beer_rating": 4,
+  //   "beer_flavor_ids": []
+  // }
+
+
   async create(
     createBeerReviewDto: CreateBeerReviewDto, actor: AuthenticatedRequest['user'],) {
     const hasExistingOffering = Boolean(createBeerReviewDto.bar_beer_id);

@@ -24,6 +24,7 @@ export class BeerTypesController {
     return this.beerTypesService.findOne(id);
   }
 
+  // web-route update
   @AdminOnly()
   @Patch(':id')
   update(@Param('id', ParseUUIDPipe) id: string, @Body() updateBeerTypeDto: UpdateBeerTypeDto) {

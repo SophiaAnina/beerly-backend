@@ -4,6 +4,7 @@ import { CreateBarDto } from './dto/create-bar.dto';
 import { UpdateBarDto } from './dto/update-bar.dto';
 import { AuthGuard } from '../auth/auth.guard';
 import type { AuthenticatedRequest } from '../auth/auth.guard';
+import { AdminOnly } from '../auth/admin-only.decorator';
 
 @Controller('bars')
 export class BarsController {
@@ -18,6 +19,13 @@ export class BarsController {
   @Get()
   findAll() {
     return this.barsService.findAll();
+  }
+
+  // web-route update
+  @AdminOnly()
+  @Get('admin/manageable')
+  findAdminManageable() {
+    return this.barsService.findAdminManageable();
   }
 
   @Get(':id')
@@ -35,6 +43,7 @@ export class BarsController {
     return this.barsService.update(id, updateBarDto, req.user);
   }
 
+  // web-route update
   @Delete(':id')
   @UseGuards(AuthGuard)
   remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
