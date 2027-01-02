@@ -1,4 +1,6 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe, UseGuards, Req, Query, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe, UseGuards, Req, Res, Query, Header, BadRequestException } from '@nestjs/common';
+import type { Response } from 'express';
+import { MailService } from '../mail/mail.service';
 import { AuthGuard } from '../auth/auth.guard';
 import type { AuthenticatedRequest } from '../auth/auth.guard';
 import { UsersService } from './users.service';
@@ -10,19 +12,36 @@ import { ResendVerificationDto } from './dto/resend-verification.dto';
 
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) { }
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly mailService: MailService,
+  ) { }
 
   @Post()
   create(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto);
   }
 
+  // Opened from the link in the verification email, so it answers with an HTML page
   @Get('verify-email')
-  verifyEmail(@Query('token') token?: string) {
-    if (!token) {
-      throw new BadRequestException('Verification token is required');
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'no-store')
+  async verifyEmail(@Query('token') token: string | undefined, @Res({ passthrough: true }) res: Response) {
+    try {
+      if (!token) {
+        throw new BadRequestException('Verification token is required');
+      }
+      const { message } = await this.usersService.verifyEmail(token);
+      return this.mailService.renderVerificationResultPage(true, 'Email verified', message);
+    } catch (error) {
+      if (!(error instanceof BadRequestException)) throw error;
+      res.status(400);
+      return this.mailService.renderVerificationResultPage(
+        false,
+        'Verification failed',
+        'This verification link is invalid or has expired. Log in to the app to request a new one.',
+      );
     }
-    return this.usersService.verifyEmail(token);
   }
 
   @Post('resend-verification')

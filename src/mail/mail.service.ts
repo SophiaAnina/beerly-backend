@@ -1,12 +1,28 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import Handlebars from 'handlebars';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+// Templates are copied next to the compiled code via the "assets" entry in nest-cli.json
+const loadTemplate = (name: string) =>
+  Handlebars.compile(readFileSync(join(__dirname, 'templates', `${name}.html`), 'utf8'));
 
 @Injectable()
 export class MailService {
+  private readonly templates = new Map<string, HandlebarsTemplateDelegate>();
+
   constructor(private readonly configService: ConfigService) { }
+
+  private render(name: string, context: Record<string, unknown>): string {
+    let template = this.templates.get(name);
+    if (!template) {
+      template = loadTemplate(name);
+      this.templates.set(name, template);
+    }
+    // Handlebars HTML-escapes every {{value}}
+    return template(context);
+  }
 
   private async send(to: string, subject: string, html: string) {
     const response = await fetch('https://api.resend.com/emails', {
@@ -29,25 +45,15 @@ export class MailService {
     }
   }
 
+  renderVerificationResultPage(success: boolean, title: string, message: string): string {
+    return this.render('verify-result', { status: success ? 'success' : 'error', title, message });
+  }
+
   async sendVerificationEmail(to: string, name: string, token: string) {
     const appUrl = this.configService.get<string>('APP_URL', 'http://localhost:3000');
     const link = `${appUrl}/users/verify-email?token=${encodeURIComponent(token)}`;
 
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto;">
-        <h2>Welcome to Beerly, ${escapeHtml(name)}!</h2>
-        <p>Please confirm your email address to activate your account.</p>
-        <p>
-          <a href="${link}"
-             style="display: inline-block; padding: 12px 24px; background: #f5a623; color: #fff; text-decoration: none; border-radius: 4px;">
-            Verify email
-          </a>
-        </p>
-        <p>Or copy this link into your browser:<br><a href="${link}">${link}</a></p>
-        <p>This link expires in 24 hours. If you didn't sign up, you can ignore this email.</p>
-      </div>`;
-
-    await this.send(to, 'Verify your Beerly email', html);
+    await this.send(to, 'Verify your Beerly email', this.render('verify-email', { name, link }));
   }
 
   async sendPasswordResetEmail(to: string, name: string, token: string) {
@@ -55,19 +61,6 @@ export class MailService {
     const resetUrl = this.configService.get<string>('RESET_PASSWORD_URL') || `${appUrl}/reset-password`;
     const link = `${resetUrl}?token=${encodeURIComponent(token)}`;
 
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto;">
-        <h2>Reset your Beerly password</h2>
-        <p>Hi ${escapeHtml(name)}, we received a request to reset your password.</p>
-        <p>
-          <a href="${escapeHtml(link)}"
-             style="display: inline-block; padding: 12px 24px; background: #596CFF; color: #fff; text-decoration: none; border-radius: 4px;">
-            Reset password
-          </a>
-        </p>
-        <p>This link expires in 1 hour. If you didn't request this, you can ignore this email.</p>
-      </div>`;
-
-    await this.send(to, 'Reset your Beerly password', html);
+    await this.send(to, 'Reset your Beerly password', this.render('reset-password', { name, link }));
   }
 }
